@@ -1,0 +1,7 @@
+{
+  "database": "dolt",
+  "backend": "dolt",
+  "dolt_mode": "embedded",
+  "dolt_database": "FDE_Training_Rakesh",
+  "project_id": "693e3e60-fe1d-4dbf-a32c-7002f3f13233"
+}
