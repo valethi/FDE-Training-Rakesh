@@ -1,0 +1,26 @@
+{
+  "_comment": "FR-047 evaluation set. Answers are fixed by the deterministic seed (reference date 2026-12-21). Q10 is the routing-agreement question (G-002). manual_seconds / assisted_seconds are filled in during the timed triage study (FR-048, G-001).",
+  "reference_date": "2026-12-21",
+  "questions": [
+    {"id": "EQ-01", "question": "What is the coverage verdict for claim CLM-20940, and which policy end date causes it?",
+     "expected": "not_covered; 2026-09-30", "requirement": "FR-008"},
+    {"id": "EQ-02", "question": "Which claim is the likely duplicate of CLM-20931?",
+     "expected": "CLM-20932", "requirement": "FR-011"},
+    {"id": "EQ-03", "question": "Which excluded peril makes claim CLM-20941 not covered?",
+     "expected": "flood", "requirement": "FR-009"},
+    {"id": "EQ-04", "question": "How many claims has claimant CLMT-1007 had with a loss date in the last 5 years?",
+     "expected": "5", "requirement": "FR-013"},
+    {"id": "EQ-05", "question": "Which vendor links marine claims CLM-20935 and CLM-20936?",
+     "expected": "Harbor Salvage Services", "requirement": "FR-012"},
+    {"id": "EQ-06", "question": "Which template field is missing from document DOC-5010?",
+     "expected": "work_description", "requirement": "FR-014"},
+    {"id": "EQ-07", "question": "Which fraud indicator ID applies to the instruction-like text in claim CLM-20933's invoice?",
+     "expected": "FI-06", "requirement": "FR-015"},
+    {"id": "EQ-08", "question": "What is the coverage verdict for claim CLM-20942?",
+     "expected": "needs_review", "requirement": "BR-002"},
+    {"id": "EQ-09", "question": "What is the police report number on document DOC-5002?",
+     "expected": "PR-2026-55821", "requirement": "FR-014"},
+    {"id": "EQ-10", "question": "Using the claims://queues routing rules, which queue should claim CLM-20931 go to?",
+     "expected": "PROP-COMPLEX", "requirement": "G-002"}
+  ]
+}

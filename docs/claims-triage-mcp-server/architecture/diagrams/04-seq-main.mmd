@@ -1,0 +1,36 @@
+---
+title: 4. Sequence – Triage a claim (read path)
+---
+sequenceDiagram
+  autonumber
+  actor Adj as Claims Adjuster
+  participant AI as AI assistant (Claude)
+  participant Guard as Policy Guard
+  participant Cap as MCP Capability Layer
+  participant Read as Claims & Policy Read Service
+  participant Cov as Coverage Checker
+  participant Dup as Duplicate Finder
+  participant Doc as Document Extractor
+  Adj->>AI: Triage claim CLM-20931
+  AI->>Cap: get prompt triage_claim
+  Cap-->>AI: prompt template
+  Note over Guard,Cap: Every call: API-key auth (HTTP), RBAC + LOB check, schema validation, PII masking, trace ID
+  AI->>Guard: get_claim(CLM-20931)
+  Guard->>Cap: authorised, claim in user LOB
+  Cap->>Read: get_claim + get_policy
+  Read-->>Cap: claim, policy (15-min cache)
+  Cap-->>AI: masked claim + policy
+  Note over AI,Cap: Later calls pass the same guard
+  AI->>Cap: check_coverage
+  Cap->>Cov: check loss date + peril
+  Cov-->>Cap: covered / not_covered / needs_review + fields used
+  AI->>Cap: find_similar_claims, get_claimant_history
+  Cap->>Dup: match claimant or vendor, 7 days or 5 pct
+  Dup-->>Cap: candidates, score 0.7+ flagged
+  opt document attached
+  AI->>Cap: extract_claim_document
+  Cap->>Doc: parse text PDF
+  Doc-->>Cap: fields + untrusted_text
+  end
+  AI->>Cap: read claims://fraud-indicators, claims://queues
+  AI-->>Adj: Triage report, sources cited, suggested queue

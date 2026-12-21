@@ -1,0 +1,48 @@
+---
+title: 10. Security & Trust Boundaries
+---
+flowchart LR
+  adjuster(["Claims Adjuster"]):::t_person
+  subgraph untrusted["Untrusted zone"]
+    mcp_clients["MCP clients: AI assistants + triage agent system"]:::t_external_system
+    docs_untrusted[("Claim PDFs (may contain injection text)")]:::t_datastore
+  end
+  subgraph trusted["Server trust zone"]
+    tls["TLS + Origin check (proposed proxy)"]:::t_security
+    secrets["Env vars / secret store (API-key hashes)"]:::t_security
+    auth["API-Key Auth (hashed key config)"]:::t_security
+    audit[("Audit Log (append-only, 90 days)")]:::t_datastore
+    guard["Policy Guard (RBAC + LOB + rate limit)"]:::t_security
+    doc_ex["Document Extractor (untrusted-text separator)"]:::t_security
+    masker["PII Masker (SSN, bank: last 4)"]:::t_security
+    registry["MCP Capability Layer (schema validation)"]:::t_service
+    write_gate["Write Gate (preview, confirm token, commit)"]:::t_security
+    no_pay>"No approve / deny / pay tool (BR-008)"]:::t_note
+  end
+  subgraph data["Data zone (synthetic PII in R1)"]
+    mock_db[("Mock Data (SQLite fixtures)")]:::t_datastore
+    token_store[("Confirm Token Store")]:::t_datastore
+  end
+  adjuster -->|"confirms previews"| mcp_clients
+  mcp_clients -->|"MCP requests [HTTPS]"| tls
+  tls -->|"API key header"| auth
+  auth -->|"hashed key lookup"| secrets
+  auth -->|"user, role, LOBs"| guard
+  guard -->|"authorised call"| registry
+  guard -.->|"refusals"| audit
+  registry -->|"every response + log line"| masker
+  registry -->|"write tools"| write_gate
+  registry -->|"extract"| doc_ex
+  docs_untrusted ==>|"PDF bytes"| doc_ex
+  write_gate -->|"single-use token, 5 min"| token_store
+  write_gate -.->|"preview, commit, refusal"| audit
+  registry -->|"LOB-scoped queries [via adapters]"| mock_db
+  classDef t_datastore fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_note fill:#fffde7,stroke:#bdb76b,color:#000
+  classDef t_person fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_security fill:#f8cecc,stroke:#b85450,color:#000
+  classDef t_service fill:#dae8fc,stroke:#6c8ebf,color:#000
+  style untrusted fill:#fff5f5,stroke:#b85450,stroke-dasharray:6 3
+  style trusted fill:#fff5f5,stroke:#b85450,stroke-dasharray:6 3
+  style data fill:#fff5f5,stroke:#b85450,stroke-dasharray:6 3

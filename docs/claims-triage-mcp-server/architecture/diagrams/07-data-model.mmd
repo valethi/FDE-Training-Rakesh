@@ -1,0 +1,108 @@
+---
+title: 7. Data Model
+---
+erDiagram
+  Policy {
+    string policy_number PK
+    string insured
+    string lob
+    date effective_from
+    date effective_to
+    json coverages
+    json limits
+    json deductibles
+    json exclusions
+  }
+  Claim {
+    string claim_id PK
+    string policy_number FK
+    string claimant_id FK
+    string queue_id FK
+    string lob
+    date loss_date
+    string loss_type
+    date reported_date
+    string status
+    decimal total_amount
+  }
+  Claimant {
+    string claimant_id PK
+    string name
+    string ssn_tax_id
+    string bank_account
+    string contact
+  }
+  FraudIndicator {
+    string indicator_id PK
+    string name
+    text description
+    string severity
+  }
+  ClaimLineItem {
+    string line_id PK
+    string claim_id FK
+    string description
+    decimal amount
+    string vendor
+  }
+  ClaimDocument {
+    string document_id PK
+    string claim_id FK
+    string doc_type
+    string file_name
+    json extracted_fields
+    text raw_text
+  }
+  AdjusterNote {
+    string note_id PK
+    string claim_id FK
+    string author_id FK
+    string idempotency_key UK
+    datetime created_at
+    text text
+  }
+  RoutingQueue {
+    string queue_id PK
+    string name
+    string lob
+    json routing_rules
+  }
+  AuditEntry {
+    string audit_id PK
+    string user_id FK
+    string claim_id FK
+    string trace_id
+    string role
+    string tool
+    json masked_args
+    string rationale
+    string prev_queue
+    string new_queue
+    string outcome
+    datetime created_at
+  }
+  User {
+    string user_id PK
+    string api_key_hash UK
+    string role
+    json lobs
+  }
+  ConfirmToken {
+    string token_id PK
+    string user_id FK
+    string tool
+    string args_hash
+    datetime issued_at
+    datetime expires_at
+    datetime used_at
+  }
+  Policy ||--o{ Claim : "covers"
+  Claimant ||--o{ Claim : "files"
+  Claim ||--o{ ClaimLineItem : "has"
+  Claim ||--o{ ClaimDocument : "attaches"
+  Claim ||--o{ AdjusterNote : "has"
+  RoutingQueue |o--o{ Claim : "holds"
+  Claim |o..o{ AuditEntry : "audited by"
+  User ||--o{ AdjusterNote : "writes"
+  User ||--o{ AuditEntry : "performs"
+  User ||--o{ ConfirmToken : "requests"

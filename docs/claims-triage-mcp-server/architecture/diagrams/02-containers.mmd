@@ -1,0 +1,52 @@
+---
+title: 2. Container View
+---
+flowchart LR
+  mcp_clients["MCP clients: AI assistants + triage agent system"]:::t_external_system
+  backends["Policy Admin System / Claims DB / Document Store (R2+)"]:::t_external_system
+  log_sink["Log / Trace Sink"]:::t_external_system
+  subgraph srv["Claims Triage MCP Server (Python, FastMCP)"]
+    transport["MCP Transport (stdio / Streamable HTTP)<br/>[FastMCP]"]:::t_service
+    auth["API-Key Auth (hashed key config)"]:::t_security
+    guard["Policy Guard (RBAC + LOB + rate limit)"]:::t_security
+    audit[("Audit Log (append-only, 90 days)")]:::t_datastore
+    masker["PII Masker (responses + logs)"]:::t_security
+    registry["MCP Capability Layer (8 tools, 3 resources, 1 prompt, schema validation)<br/>[Pydantic]"]:::t_service
+    write_gate["Write Gate (preview, confirm token, commit)"]:::t_security
+    token_store[("Confirm Token Store")]:::t_datastore
+    read_svc["Claims & Policy Read Service"]:::t_service
+    coverage["Coverage Checker"]:::t_service
+    dup["Duplicate Finder"]:::t_service
+    doc_ex["Document Extractor (untrusted-text separator)<br/>[pypdf (proposed)]"]:::t_service
+    routing_svc["Routing & Notes Service"]:::t_service
+    cache[("Policy Cache (15-min TTL)<br/>[in-process (proposed)]")]:::t_datastore
+    adapters["Data Adapters (ports: policy, claims, documents)"]:::t_service
+    mock_db[("Mock Data (SQLite fixtures)<br/>[SQLite (proposed)]")]:::t_datastore
+  end
+  mcp_clients -->|"MCP JSON-RPC [stdio / HTTPS]"| transport
+  transport -->|"API key (HTTP only)"| auth
+  auth -->|"user, role, LOBs"| guard
+  guard -->|"authorised call"| registry
+  guard -.->|"refused writes"| audit
+  registry -->|"every response"| masker
+  registry -->|"get_claim, get_policy, history"| read_svc
+  registry -->|"check_coverage"| coverage
+  registry -->|"find_similar_claims"| dup
+  registry -->|"extract_claim_document"| doc_ex
+  registry -->|"route_claim, add_adjuster_note"| write_gate
+  write_gate -->|"issue / redeem token"| token_store
+  write_gate -->|"commit (valid token)"| routing_svc
+  write_gate -.->|"preview, commit, refusal"| audit
+  coverage -->|"claim + policy"| read_svc
+  read_svc -->|"policy lookups"| cache
+  read_svc -->|"claims, history"| adapters
+  dup -->|"candidate query"| adapters
+  doc_ex -->|"fetch PDF"| adapters
+  routing_svc -->|"update queue, append note"| adapters
+  adapters ==>|"R1 fixtures"| mock_db
+  adapters -.->|"R2+ (same ports)"| backends
+  audit -.->|"JSON logs, trace IDs, audit"| log_sink
+  classDef t_datastore fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_security fill:#f8cecc,stroke:#b85450,color:#000
+  classDef t_service fill:#dae8fc,stroke:#6c8ebf,color:#000

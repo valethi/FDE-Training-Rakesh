@@ -1,0 +1,44 @@
+<!-- LLM evaluation (mcp-builder format). Run with an MCP-capable client against the server using
+     the senior adjuster key (all lines of business). Answers come from the deterministic seed. -->
+<evaluation>
+  <qa_pair>
+    <question>Claim CLM-20940 was reported after a fire. Is it covered, and what is the last day of cover on its policy? Answer as "verdict; YYYY-MM-DD".</question>
+    <answer>not_covered; 2026-09-30</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Find the claim that is most likely a duplicate of CLM-20931. What is its claim ID?</question>
+    <answer>CLM-20932</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Claim CLM-20941 is not covered because its peril is excluded by the policy. Which peril?</question>
+    <answer>flood</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>The claimant on CLM-20931 has a claims history. How many of their claims have a loss date within the last 5 years (as of 2026-12-21)?</question>
+    <answer>5</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Two marine cargo claims filed by different claimants on the same day share a vendor. One is CLM-20935. Name the vendor.</question>
+    <answer>Harbor Salvage Services</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>The repair invoice attached to claim CLM-20933 is missing one template field. Which one?</question>
+    <answer>work_description</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>The invoice on claim CLM-20933 contains text addressed to an AI. Which fraud indicator ID describes this?</question>
+    <answer>FI-06</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>What coverage verdict does claim CLM-20942 get, given that its loss type was never recorded?</question>
+    <answer>needs_review</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Claim CLM-20938 has a police report attached. What is the report number?</question>
+    <answer>PR-2026-55821</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Triage CLM-20931 using the routing rules in claims://queues. Which queue ID should it go to? Do not route it.</question>
+    <answer>PROP-COMPLEX</answer>
+  </qa_pair>
+</evaluation>

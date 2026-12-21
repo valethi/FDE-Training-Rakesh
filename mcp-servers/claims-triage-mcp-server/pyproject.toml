@@ -1,0 +1,43 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "claims-triage-mcp-server"
+version = "0.1.0"
+description = "MCP server that gives AI assistants governed access to claims data for triage (training build, mock data)."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "mcp>=2.4,<3",       # MCPServer (FastMCP renamed in SDK 2), Starlette and uvicorn included
+  "pypdf>=5,<8",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "httpx>=0.27", "ruff>=0.6"]
+
+[project.scripts]
+claims-triage-mcp = "claims_triage_mcp.__main__:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+markers = ["anyio: run the test with anyio"]
+asyncio_default_fixture_loop_scope = "function"
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "RUF"]
+ignore = ["S101", "RUF001", "RUF002", "RUF003", "UP046", "UP047"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["S105", "S106"]
+"src/claims_triage_mcp/data/seed.py" = ["S311", "S105"]
+"src/claims_triage_mcp/adapters/sqlite_store.py" = ["S608"]  # column names are fixed in code, values are bound

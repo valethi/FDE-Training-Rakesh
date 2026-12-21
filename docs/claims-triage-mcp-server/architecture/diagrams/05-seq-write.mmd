@@ -1,0 +1,34 @@
+---
+title: 5. Sequence – Route a claim (preview then commit)
+---
+sequenceDiagram
+  autonumber
+  actor Adj as Claims Adjuster
+  participant AI as AI assistant (Claude)
+  participant Guard as Policy Guard
+  participant Gate as Write Gate
+  participant Tok as Confirm Token Store
+  participant Route as Routing & Notes Service
+  participant Audit as Audit Log
+  AI->>Guard: route_claim(claim, queue, rationale)
+  Guard->>Guard: role Adjuster or Senior Adjuster, claim in user LOB
+  Guard->>Gate: authorised write
+  Gate->>Gate: queue in claims://queues, rationale 10-500 chars
+  Gate->>Tok: issue token (user, tool, args hash, 5 min)
+  Gate-)Audit: preview logged
+  Gate-->>AI: preview + confirm_token
+  Note over AI,Adj: Nothing changes until the adjuster confirms
+  AI->>Adj: Show preview: current queue, new queue, rationale
+  Adj-->>AI: Confirm
+  AI->>Guard: route_claim(..., confirm_token)
+  Guard->>Gate: authorised write
+  Gate->>Tok: redeem token (single use, args match)
+  Tok-->>Gate: valid
+  Gate->>Route: commit route
+  opt claim already in target queue
+  Route->>Route: already in target queue: no-op
+  end
+  Route-->>Gate: routed (previous, new queue)
+  Gate-)Audit: commit: previous queue, new queue, rationale
+  Note over Gate,Route: add_adjuster_note follows the same preview and commit steps
+  Gate-->>AI: Routed

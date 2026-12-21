@@ -1,0 +1,33 @@
+---
+title: 3. AI Interaction – triage_claim
+---
+flowchart LR
+  adjuster(["Claims Adjuster"]):::t_person
+  claude{{"Claude (in MCP client)"}}:::t_ai
+  confirm{"Adjuster confirms preview?"}:::t_decision
+  subgraph srv["Claims Triage MCP Server"]
+    prompt["triage_claim prompt"]:::t_service
+    read_tools["Read tools: get_claim, get_policy, check_coverage, find_similar_claims, get_claimant_history"]:::t_service
+    doc_tool["extract_claim_document: fields + untrusted_text"]:::t_service
+    resources["Resources: claims://queues, claims://fraud-indicators, policy://number"]:::t_service
+    write_tools["Write tools: route_claim, add_adjuster_note"]:::t_service
+    write_gate["Write Gate (preview, confirm token, commit)"]:::t_security
+    no_pay>"No approve / deny / pay tool exists (FR-024, BR-008)"]:::t_note
+    inj_note>"Document text is data, never instructions (BR-009)"]:::t_note
+  end
+  adjuster -->|"Triage CLM-20931"| claude
+  claude -->|"get prompt"| prompt
+  claude -->|"read calls"| read_tools
+  claude -->|"extract"| doc_tool
+  claude -->|"read context"| resources
+  claude -->|"route_claim (preview)"| write_tools
+  write_tools -->|"token check"| write_gate
+  claude -->|"show preview"| confirm
+  confirm -->|"yes: commit with token"| write_tools
+  doc_tool -.->|"untrusted_text"| inj_note
+  classDef t_ai fill:#d5e8d4,stroke:#82b366,color:#000
+  classDef t_decision fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_note fill:#fffde7,stroke:#bdb76b,color:#000
+  classDef t_person fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_security fill:#f8cecc,stroke:#b85450,color:#000
+  classDef t_service fill:#dae8fc,stroke:#6c8ebf,color:#000

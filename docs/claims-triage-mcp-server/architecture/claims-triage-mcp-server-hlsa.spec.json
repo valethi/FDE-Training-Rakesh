@@ -1,0 +1,442 @@
+{
+  "title": "Claims Triage MCP Server – HLSA",
+  "pages": [
+    {
+      "id": "context",
+      "name": "1. System Context",
+      "kind": "graph",
+      "description": "Who uses the Claims Triage MCP Server and which systems it talks to (C4 level 1)",
+      "nodes": [
+        {"id": "adjuster", "label": "Claims Adjuster", "type": "person", "row": 0, "col": 0},
+        {"id": "senior_adj", "label": "Senior Adjuster", "type": "person", "row": 1, "col": 0},
+        {"id": "ops_mgr", "label": "Claims Operations Manager", "type": "person", "row": 2, "col": 0},
+        {"id": "sec_officer", "label": "Security & Privacy Officer", "type": "person", "row": 3, "col": 0},
+        {"id": "developer", "label": "FDE / Developer", "type": "person", "row": 4, "col": 0},
+        {"id": "ai_clients", "label": "AI assistants (Claude Desktop / Claude Code)", "type": "external_system", "row": 0.5, "col": 1.5},
+        {"id": "triage_agents", "label": "Commercial-claims-triage agent system", "type": "external_system", "row": 2.5, "col": 1.5},
+        {"id": "mcp", "label": "Claims Triage MCP Server", "type": "system", "row": 1.5, "col": 3},
+        {"id": "platform_eng", "label": "Platform / DevOps Engineer", "type": "person", "row": 4, "col": 3},
+        {"id": "pas", "label": "Policy Admin System (mock in R1)", "type": "external_system", "row": 0, "col": 4.5},
+        {"id": "claims_db", "label": "Claims DB – PostgreSQL (mock in R1)", "type": "external_system", "row": 1, "col": 4.5},
+        {"id": "doc_store", "label": "Document Store (mock in R1)", "type": "external_system", "row": 2, "col": 4.5},
+        {"id": "log_sink", "label": "Log / Trace Sink", "type": "external_system", "row": 3, "col": 4.5}
+      ],
+      "edges": [
+        {"from": "adjuster", "to": "ai_clients", "label": "triage request, confirms routes"},
+        {"from": "senior_adj", "to": "ai_clients", "label": "triage, eval answer key"},
+        {"from": "ai_clients", "to": "mcp", "label": "tools, resources, prompt", "tech": "MCP over stdio / Streamable HTTP"},
+        {"from": "triage_agents", "to": "mcp", "label": "tool calls", "tech": "MCP over Streamable HTTP"},
+        {"from": "ops_mgr", "to": "mcp", "label": "queue catalogue, routing rules", "kind": "async"},
+        {"from": "sec_officer", "to": "mcp", "label": "reviews audit log, threat model", "kind": "async"},
+        {"from": "developer", "to": "mcp", "label": "runs locally", "tech": "stdio"},
+        {"from": "platform_eng", "to": "mcp", "label": "deploys, monitors"},
+        {"from": "mcp", "to": "pas", "label": "read policies", "tech": "REST"},
+        {"from": "mcp", "to": "claims_db", "label": "read claims, write queue + notes", "tech": "SQL"},
+        {"from": "mcp", "to": "doc_store", "label": "read claim PDFs"},
+        {"from": "mcp", "to": "log_sink", "label": "logs, traces, audit", "kind": "async"}
+      ]
+    },
+    {
+      "id": "containers",
+      "name": "2. Container View",
+      "kind": "graph",
+      "description": "Logical building blocks inside the single FastMCP process. Every call passes auth, policy guard and PII masking.",
+      "groups": [
+        {"id": "srv", "label": "Claims Triage MCP Server (Python, FastMCP)", "style": "boundary"}
+      ],
+      "nodes": [
+        {"id": "mcp_clients", "label": "MCP clients: AI assistants + triage agent system", "type": "external_system", "row": 1, "col": 0},
+        {"id": "transport", "label": "MCP Transport (stdio / Streamable HTTP)", "type": "service", "tech": "FastMCP", "row": 1, "col": 1, "group": "srv"},
+        {"id": "auth", "label": "API-Key Auth (hashed key config)", "type": "security", "row": 0, "col": 2, "group": "srv"},
+        {"id": "guard", "label": "Policy Guard (RBAC + LOB + rate limit)", "type": "security", "row": 1, "col": 2, "group": "srv"},
+        {"id": "audit", "label": "Audit Log (append-only, 90 days)", "type": "datastore", "row": 3, "col": 2, "group": "srv"},
+        {"id": "masker", "label": "PII Masker (responses + logs)", "type": "security", "row": 0, "col": 3, "group": "srv"},
+        {"id": "registry", "label": "MCP Capability Layer (8 tools, 3 resources, 1 prompt, schema validation)", "type": "service", "tech": "Pydantic", "row": 1, "col": 3, "group": "srv"},
+        {"id": "write_gate", "label": "Write Gate (preview, confirm token, commit)", "type": "security", "row": 3, "col": 3, "group": "srv"},
+        {"id": "token_store", "label": "Confirm Token Store", "type": "datastore", "row": 4, "col": 3, "group": "srv"},
+        {"id": "read_svc", "label": "Claims & Policy Read Service", "type": "service", "row": 0, "col": 4, "group": "srv"},
+        {"id": "coverage", "label": "Coverage Checker", "type": "service", "row": 1, "col": 4, "group": "srv"},
+        {"id": "dup", "label": "Duplicate Finder", "type": "service", "row": 2, "col": 4, "group": "srv"},
+        {"id": "doc_ex", "label": "Document Extractor (untrusted-text separator)", "type": "service", "tech": "pypdf (proposed)", "row": 3, "col": 4, "group": "srv"},
+        {"id": "routing_svc", "label": "Routing & Notes Service", "type": "service", "row": 4, "col": 4, "group": "srv"},
+        {"id": "cache", "label": "Policy Cache (15-min TTL)", "type": "datastore", "tech": "in-process (proposed)", "row": 0, "col": 5, "group": "srv"},
+        {"id": "adapters", "label": "Data Adapters (ports: policy, claims, documents)", "type": "service", "row": 2, "col": 5, "group": "srv"},
+        {"id": "mock_db", "label": "Mock Data (SQLite fixtures)", "type": "datastore", "tech": "SQLite (proposed)", "row": 2, "col": 6, "group": "srv"},
+        {"id": "backends", "label": "Policy Admin System / Claims DB / Document Store (R2+)", "type": "external_system", "row": 2, "col": 7.5},
+        {"id": "log_sink", "label": "Log / Trace Sink", "type": "external_system", "row": 4, "col": 7.5}
+      ],
+      "edges": [
+        {"from": "mcp_clients", "to": "transport", "label": "MCP JSON-RPC", "tech": "stdio / HTTPS"},
+        {"from": "transport", "to": "auth", "label": "API key (HTTP only)"},
+        {"from": "auth", "to": "guard", "label": "user, role, LOBs"},
+        {"from": "guard", "to": "registry", "label": "authorised call"},
+        {"from": "guard", "to": "audit", "label": "refused writes", "kind": "async"},
+        {"from": "registry", "to": "masker", "label": "every response"},
+        {"from": "registry", "to": "read_svc", "label": "get_claim, get_policy, history"},
+        {"from": "registry", "to": "coverage", "label": "check_coverage"},
+        {"from": "registry", "to": "dup", "label": "find_similar_claims"},
+        {"from": "registry", "to": "doc_ex", "label": "extract_claim_document"},
+        {"from": "registry", "to": "write_gate", "label": "route_claim, add_adjuster_note"},
+        {"from": "write_gate", "to": "token_store", "label": "issue / redeem token"},
+        {"from": "write_gate", "to": "routing_svc", "label": "commit (valid token)"},
+        {"from": "write_gate", "to": "audit", "label": "preview, commit, refusal", "kind": "async"},
+        {"from": "coverage", "to": "read_svc", "label": "claim + policy"},
+        {"from": "read_svc", "to": "cache", "label": "policy lookups"},
+        {"from": "read_svc", "to": "adapters", "label": "claims, history"},
+        {"from": "dup", "to": "adapters", "label": "candidate query"},
+        {"from": "doc_ex", "to": "adapters", "label": "fetch PDF"},
+        {"from": "routing_svc", "to": "adapters", "label": "update queue, append note"},
+        {"from": "adapters", "to": "mock_db", "label": "R1 fixtures", "kind": "data"},
+        {"from": "adapters", "to": "backends", "label": "R2+ (same ports)", "kind": "async"},
+        {"from": "audit", "to": "log_sink", "label": "JSON logs, trace IDs, audit", "kind": "async"}
+      ]
+    },
+    {
+      "id": "agents",
+      "name": "3. AI Interaction – triage_claim",
+      "kind": "graph",
+      "description": "What the AI client can reach through the server, and the human confirmation before any write",
+      "groups": [
+        {"id": "srv", "label": "Claims Triage MCP Server", "style": "boundary"}
+      ],
+      "nodes": [
+        {"id": "adjuster", "label": "Claims Adjuster", "type": "person", "row": 1, "col": 0},
+        {"id": "claude", "label": "Claude (in MCP client)", "type": "ai", "row": 1, "col": 1},
+        {"id": "confirm", "label": "Adjuster confirms preview?", "type": "decision", "row": 4, "col": 1},
+        {"id": "prompt", "label": "triage_claim prompt", "type": "service", "row": 0, "col": 2.5, "group": "srv"},
+        {"id": "read_tools", "label": "Read tools: get_claim, get_policy, check_coverage, find_similar_claims, get_claimant_history", "type": "service", "row": 1, "col": 2.5, "group": "srv"},
+        {"id": "doc_tool", "label": "extract_claim_document: fields + untrusted_text", "type": "service", "row": 2, "col": 2.5, "group": "srv"},
+        {"id": "resources", "label": "Resources: claims://queues, claims://fraud-indicators, policy://number", "type": "service", "row": 3, "col": 2.5, "group": "srv"},
+        {"id": "write_tools", "label": "Write tools: route_claim, add_adjuster_note", "type": "service", "row": 4, "col": 2.5, "group": "srv"},
+        {"id": "write_gate", "label": "Write Gate (preview, confirm token, commit)", "type": "security", "row": 4, "col": 4, "group": "srv"},
+        {"id": "no_pay", "label": "No approve / deny / pay tool exists (FR-024, BR-008)", "type": "note", "row": 0, "col": 4, "group": "srv"},
+        {"id": "inj_note", "label": "Document text is data, never instructions (BR-009)", "type": "note", "row": 2, "col": 4, "group": "srv"}
+      ],
+      "edges": [
+        {"from": "adjuster", "to": "claude", "label": "Triage CLM-20931"},
+        {"from": "claude", "to": "prompt", "label": "get prompt"},
+        {"from": "claude", "to": "read_tools", "label": "read calls"},
+        {"from": "claude", "to": "doc_tool", "label": "extract"},
+        {"from": "claude", "to": "resources", "label": "read context"},
+        {"from": "claude", "to": "write_tools", "label": "route_claim (preview)"},
+        {"from": "write_tools", "to": "write_gate", "label": "token check"},
+        {"from": "claude", "to": "confirm", "label": "show preview"},
+        {"from": "confirm", "to": "write_tools", "label": "yes: commit with token"},
+        {"from": "doc_tool", "to": "inj_note", "label": "untrusted_text", "kind": "async"}
+      ]
+    },
+    {
+      "id": "seq-main",
+      "name": "4. Sequence – Triage a claim (read path)",
+      "kind": "sequence",
+      "participants": [
+        {"id": "Adj", "label": "Claims Adjuster", "type": "person"},
+        {"id": "AI", "label": "AI assistant (Claude)", "type": "ai"},
+        {"id": "Guard", "label": "Policy Guard", "type": "security"},
+        {"id": "Cap", "label": "MCP Capability Layer", "type": "service"},
+        {"id": "Read", "label": "Claims & Policy Read Service", "type": "service"},
+        {"id": "Cov", "label": "Coverage Checker", "type": "service"},
+        {"id": "Dup", "label": "Duplicate Finder", "type": "service"},
+        {"id": "Doc", "label": "Document Extractor", "type": "service"}
+      ],
+      "messages": [
+        {"from": "Adj", "to": "AI", "label": "Triage claim CLM-20931"},
+        {"from": "AI", "to": "Cap", "label": "get prompt triage_claim"},
+        {"from": "Cap", "to": "AI", "label": "prompt template", "kind": "return"},
+        {"from": "AI", "to": "Guard", "label": "get_claim(CLM-20931)"},
+        {"from": "Guard", "to": "Cap", "label": "authorised, claim in user LOB"},
+        {"from": "Cap", "to": "Read", "label": "get_claim + get_policy"},
+        {"from": "Read", "to": "Cap", "label": "claim, policy (15-min cache)", "kind": "return"},
+        {"from": "Cap", "to": "AI", "label": "masked claim + policy", "kind": "return"},
+        {"from": "AI", "to": "Cap", "label": "check_coverage"},
+        {"from": "Cap", "to": "Cov", "label": "check loss date + peril"},
+        {"from": "Cov", "to": "Cap", "label": "covered / not_covered / needs_review + fields used", "kind": "return"},
+        {"from": "AI", "to": "Cap", "label": "find_similar_claims, get_claimant_history"},
+        {"from": "Cap", "to": "Dup", "label": "match claimant or vendor, 7 days or 5 pct"},
+        {"from": "Dup", "to": "Cap", "label": "candidates, score 0.7+ flagged", "kind": "return"},
+        {"from": "AI", "to": "Cap", "label": "extract_claim_document"},
+        {"from": "Cap", "to": "Doc", "label": "parse text PDF"},
+        {"from": "Doc", "to": "Cap", "label": "fields + untrusted_text", "kind": "return"},
+        {"from": "AI", "to": "Cap", "label": "read claims://fraud-indicators, claims://queues"},
+        {"from": "AI", "to": "Adj", "label": "Triage report, sources cited, suggested queue", "kind": "return"}
+      ],
+      "fragments": [
+        {"kind": "opt", "label": "document attached", "start": 14, "end": 16}
+      ],
+      "notes": [
+        {"over": ["Guard", "Cap"], "text": "Every call: API-key auth (HTTP), RBAC + LOB check, schema validation, PII masking, trace ID", "at": 3},
+        {"over": ["AI", "Cap"], "text": "Later calls pass the same guard", "at": 8}
+      ],
+      "autonumber": true
+    },
+    {
+      "id": "seq-write",
+      "name": "5. Sequence – Route a claim (preview then commit)",
+      "kind": "sequence",
+      "participants": [
+        {"id": "Adj", "label": "Claims Adjuster", "type": "person"},
+        {"id": "AI", "label": "AI assistant (Claude)", "type": "ai"},
+        {"id": "Guard", "label": "Policy Guard", "type": "security"},
+        {"id": "Gate", "label": "Write Gate", "type": "security"},
+        {"id": "Tok", "label": "Confirm Token Store", "type": "datastore"},
+        {"id": "Route", "label": "Routing & Notes Service", "type": "service"},
+        {"id": "Audit", "label": "Audit Log", "type": "datastore"}
+      ],
+      "messages": [
+        {"from": "AI", "to": "Guard", "label": "route_claim(claim, queue, rationale)"},
+        {"from": "Guard", "to": "Guard", "label": "role Adjuster or Senior Adjuster, claim in user LOB"},
+        {"from": "Guard", "to": "Gate", "label": "authorised write"},
+        {"from": "Gate", "to": "Gate", "label": "queue in claims://queues, rationale 10-500 chars"},
+        {"from": "Gate", "to": "Tok", "label": "issue token (user, tool, args hash, 5 min)"},
+        {"from": "Gate", "to": "Audit", "label": "preview logged", "kind": "async"},
+        {"from": "Gate", "to": "AI", "label": "preview + confirm_token", "kind": "return"},
+        {"from": "AI", "to": "Adj", "label": "Show preview: current queue, new queue, rationale"},
+        {"from": "Adj", "to": "AI", "label": "Confirm", "kind": "return"},
+        {"from": "AI", "to": "Guard", "label": "route_claim(..., confirm_token)"},
+        {"from": "Guard", "to": "Gate", "label": "authorised write"},
+        {"from": "Gate", "to": "Tok", "label": "redeem token (single use, args match)"},
+        {"from": "Tok", "to": "Gate", "label": "valid", "kind": "return"},
+        {"from": "Gate", "to": "Route", "label": "commit route"},
+        {"from": "Route", "to": "Route", "label": "already in target queue: no-op"},
+        {"from": "Route", "to": "Gate", "label": "routed (previous, new queue)", "kind": "return"},
+        {"from": "Gate", "to": "Audit", "label": "commit: previous queue, new queue, rationale", "kind": "async"},
+        {"from": "Gate", "to": "AI", "label": "Routed", "kind": "return"}
+      ],
+      "fragments": [
+        {"kind": "opt", "label": "claim already in target queue", "start": 14, "end": 14}
+      ],
+      "notes": [
+        {"over": ["AI", "Adj"], "text": "Nothing changes until the adjuster confirms", "at": 7},
+        {"over": ["Gate", "Route"], "text": "add_adjuster_note follows the same preview and commit steps", "at": 17}
+      ],
+      "autonumber": true
+    },
+    {
+      "id": "seq-exception",
+      "name": "6. Sequence – Failures and refusals",
+      "kind": "sequence",
+      "participants": [
+        {"id": "AI", "label": "AI assistant (Claude)", "type": "ai"},
+        {"id": "Auth", "label": "API-Key Auth", "type": "security"},
+        {"id": "Guard", "label": "Policy Guard", "type": "security"},
+        {"id": "Cap", "label": "MCP Capability Layer", "type": "service"},
+        {"id": "Gate", "label": "Write Gate", "type": "security"},
+        {"id": "Adapt", "label": "Data Adapters", "type": "service"},
+        {"id": "Audit", "label": "Audit Log", "type": "datastore"}
+      ],
+      "messages": [
+        {"from": "AI", "to": "Auth", "label": "tool call without valid API key"},
+        {"from": "Auth", "to": "AI", "label": "authentication error, no data", "kind": "return"},
+        {"from": "AI", "to": "Guard", "label": "get_claim(Marine claim) by Property user"},
+        {"from": "Guard", "to": "AI", "label": "Claim not found (same as non-existent)", "kind": "return"},
+        {"from": "AI", "to": "Guard", "label": "route_claim by Read-only user"},
+        {"from": "Guard", "to": "Audit", "label": "refusal logged", "kind": "async"},
+        {"from": "Guard", "to": "AI", "label": "Refused: role cannot write", "kind": "return"},
+        {"from": "AI", "to": "Cap", "label": "get_policy"},
+        {"from": "Cap", "to": "Adapt", "label": "fetch policy"},
+        {"from": "Adapt", "to": "Cap", "label": "timeout after 5 s", "kind": "return"},
+        {"from": "Cap", "to": "AI", "label": "Service unavailable, retry later (no partial write)", "kind": "return"},
+        {"from": "AI", "to": "Gate", "label": "route_claim with expired, reused or mismatched token"},
+        {"from": "Gate", "to": "Audit", "label": "refusal logged", "kind": "async"},
+        {"from": "Gate", "to": "AI", "label": "Token invalid, request a new preview", "kind": "return"},
+        {"from": "AI", "to": "Gate", "label": "route_claim(queue VIP-Express)"},
+        {"from": "Gate", "to": "AI", "label": "Unknown queue, lists valid queues, nothing changed", "kind": "return"},
+        {"from": "AI", "to": "Cap", "label": "extract_claim_document (contains injection text)"},
+        {"from": "Cap", "to": "AI", "label": "fields + untrusted_text, no action taken", "kind": "return"}
+      ],
+      "fragments": [
+        {"kind": "opt", "label": "missing or invalid API key", "start": 0, "end": 1},
+        {"kind": "opt", "label": "claim outside user LOB", "start": 2, "end": 3},
+        {"kind": "opt", "label": "read-only user calls a write tool", "start": 4, "end": 6},
+        {"kind": "opt", "label": "upstream system timeout", "start": 7, "end": 10},
+        {"kind": "opt", "label": "invalid confirm token", "start": 11, "end": 13},
+        {"kind": "opt", "label": "queue not in catalogue", "start": 14, "end": 15},
+        {"kind": "opt", "label": "prompt injection in claim document", "start": 16, "end": 17}
+      ],
+      "notes": [
+        {"over": ["AI", "Gate"], "text": "Calls to the Write Gate have already passed Auth and Policy Guard", "at": 11},
+        {"over": ["AI", "Cap"], "text": "Any later write still needs a preview and adjuster confirmation", "at": 17}
+      ],
+      "autonumber": true
+    },
+    {
+      "id": "data-model",
+      "name": "7. Data Model",
+      "kind": "er",
+      "nodes": [
+        {"id": "Policy", "row": 0, "col": 0, "attributes": [
+          {"name": "policy_number", "type": "string", "key": "PK"},
+          "insured string", "lob string", "effective_from date", "effective_to date",
+          "coverages json", "limits json", "deductibles json", "exclusions json"
+        ]},
+        {"id": "Claim", "row": 0, "col": 1.5, "attributes": [
+          {"name": "claim_id", "type": "string", "key": "PK"},
+          {"name": "policy_number", "type": "string", "key": "FK"},
+          {"name": "claimant_id", "type": "string", "key": "FK"},
+          {"name": "queue_id", "type": "string", "key": "FK"},
+          "lob string", "loss_date date", "loss_type string", "reported_date date",
+          "status string", "total_amount decimal"
+        ]},
+        {"id": "Claimant", "row": 0, "col": 3, "attributes": [
+          {"name": "claimant_id", "type": "string", "key": "PK"},
+          "name string", "ssn_tax_id string", "bank_account string", "contact string"
+        ]},
+        {"id": "FraudIndicator", "row": 0, "col": 4.5, "attributes": [
+          {"name": "indicator_id", "type": "string", "key": "PK"},
+          "name string", "description text", "severity string"
+        ]},
+        {"id": "ClaimLineItem", "row": 2.5, "col": 0, "attributes": [
+          {"name": "line_id", "type": "string", "key": "PK"},
+          {"name": "claim_id", "type": "string", "key": "FK"},
+          "description string", "amount decimal", "vendor string"
+        ]},
+        {"id": "ClaimDocument", "row": 2.5, "col": 1.5, "attributes": [
+          {"name": "document_id", "type": "string", "key": "PK"},
+          {"name": "claim_id", "type": "string", "key": "FK"},
+          "doc_type string", "file_name string", "extracted_fields json", "raw_text text"
+        ]},
+        {"id": "AdjusterNote", "row": 2.5, "col": 3, "attributes": [
+          {"name": "note_id", "type": "string", "key": "PK"},
+          {"name": "claim_id", "type": "string", "key": "FK"},
+          {"name": "author_id", "type": "string", "key": "FK"},
+          {"name": "idempotency_key", "type": "string", "key": "UK"},
+          "created_at datetime", "text text"
+        ]},
+        {"id": "RoutingQueue", "row": 2.5, "col": 4.5, "attributes": [
+          {"name": "queue_id", "type": "string", "key": "PK"},
+          "name string", "lob string", "routing_rules json"
+        ]},
+        {"id": "AuditEntry", "row": 5, "col": 1.5, "attributes": [
+          {"name": "audit_id", "type": "string", "key": "PK"},
+          {"name": "user_id", "type": "string", "key": "FK"},
+          {"name": "claim_id", "type": "string", "key": "FK"},
+          "trace_id string", "role string", "tool string", "masked_args json",
+          "rationale string", "prev_queue string", "new_queue string", "outcome string", "created_at datetime"
+        ]},
+        {"id": "User", "row": 5, "col": 3, "attributes": [
+          {"name": "user_id", "type": "string", "key": "PK"},
+          {"name": "api_key_hash", "type": "string", "key": "UK"},
+          "role string", "lobs json"
+        ]},
+        {"id": "ConfirmToken", "row": 5, "col": 4.5, "attributes": [
+          {"name": "token_id", "type": "string", "key": "PK"},
+          {"name": "user_id", "type": "string", "key": "FK"},
+          "tool string", "args_hash string", "issued_at datetime", "expires_at datetime", "used_at datetime"
+        ]}
+      ],
+      "edges": [
+        {"from": "Policy", "to": "Claim", "cardinality": "||--o{", "label": "covers"},
+        {"from": "Claimant", "to": "Claim", "cardinality": "||--o{", "label": "files"},
+        {"from": "Claim", "to": "ClaimLineItem", "cardinality": "||--o{", "label": "has"},
+        {"from": "Claim", "to": "ClaimDocument", "cardinality": "||--o{", "label": "attaches"},
+        {"from": "Claim", "to": "AdjusterNote", "cardinality": "||--o{", "label": "has"},
+        {"from": "RoutingQueue", "to": "Claim", "cardinality": "|o--o{", "label": "holds"},
+        {"from": "Claim", "to": "AuditEntry", "cardinality": "|o..o{", "label": "audited by"},
+        {"from": "User", "to": "AdjusterNote", "cardinality": "||--o{", "label": "writes"},
+        {"from": "User", "to": "AuditEntry", "cardinality": "||--o{", "label": "performs"},
+        {"from": "User", "to": "ConfirmToken", "cardinality": "||--o{", "label": "requests"}
+      ]
+    },
+    {
+      "id": "lifecycle",
+      "name": "8. Confirm Token Lifecycle",
+      "kind": "state",
+      "description": "From FR-019a/b: single use, 5-minute expiry, bound to user, tool and arguments. Revoked-on-mismatch is (proposed).",
+      "nodes": [
+        {"id": "s0", "type": "start", "row": 1, "col": 0},
+        {"id": "Issued", "type": "state", "row": 1, "col": 1},
+        {"id": "Used", "label": "Used (committed)", "type": "state", "row": 0, "col": 2.5},
+        {"id": "Expired", "type": "state", "row": 1, "col": 2.5},
+        {"id": "Revoked", "label": "Revoked (proposed)", "type": "state", "row": 2, "col": 2.5},
+        {"id": "s1", "type": "end", "row": 1, "col": 4}
+      ],
+      "edges": [
+        {"from": "s0", "to": "Issued", "label": "preview call"},
+        {"from": "Issued", "to": "Used", "label": "commit, same user + tool + args, within 5 min"},
+        {"from": "Issued", "to": "Expired", "label": "5 min elapsed"},
+        {"from": "Issued", "to": "Revoked", "label": "args or user mismatch"},
+        {"from": "Used", "to": "Used", "label": "reuse attempt rejected"},
+        {"from": "Used", "to": "s1"},
+        {"from": "Expired", "to": "s1"},
+        {"from": "Revoked", "to": "s1"}
+      ]
+    },
+    {
+      "id": "deployment",
+      "name": "9. Deployment View",
+      "kind": "graph",
+      "description": "Local stdio for development, one container for the shared Streamable HTTP deployment (hosting proposed)",
+      "groups": [
+        {"id": "dev", "label": "Developer workstation", "style": "network"},
+        {"id": "shared", "label": "Shared deployment (proposed: container host)", "style": "cloud"},
+        {"id": "private", "label": "Private network (proposed)", "style": "network", "parent": "shared"}
+      ],
+      "nodes": [
+        {"id": "desktop", "label": "Claude Desktop / Claude Code", "type": "ui", "row": 0, "col": 0, "group": "dev"},
+        {"id": "dev_srv", "label": "MCP server process (stdio)", "type": "service", "tech": "Python, FastMCP", "row": 1, "col": 0, "group": "dev"},
+        {"id": "dev_db", "label": "SQLite fixtures (local)", "type": "datastore", "row": 2, "col": 0, "group": "dev"},
+        {"id": "remote_clients", "label": "Remote MCP clients + triage agent system", "type": "external_system", "row": 1, "col": 1.5},
+        {"id": "proxy", "label": "TLS reverse proxy + Origin check (proposed)", "type": "security", "row": 1, "col": 3, "group": "shared"},
+        {"id": "secrets", "label": "Env vars / secret store (API-key hashes)", "type": "security", "row": 0, "col": 4.5, "group": "private"},
+        {"id": "app", "label": "App container: MCP server (transport, auth, guard, capability layer, services, write gate, masker, adapters, cache)", "type": "service", "tech": "Docker (proposed)", "row": 1, "col": 4.5, "group": "private"},
+        {"id": "data_vol", "label": "Persistent volume: SQLite (fixtures, tokens, audit)", "type": "datastore", "row": 2, "col": 4.5, "group": "private"},
+        {"id": "log_sink", "label": "Log / Trace Sink", "type": "external_system", "row": 0.5, "col": 6.5},
+        {"id": "backends", "label": "Policy Admin System / Claims DB / Document Store (R2+)", "type": "external_system", "row": 2, "col": 6.5}
+      ],
+      "edges": [
+        {"from": "desktop", "to": "dev_srv", "label": "spawns", "tech": "stdio"},
+        {"from": "dev_srv", "to": "dev_db", "label": "read / write"},
+        {"from": "remote_clients", "to": "proxy", "label": "MCP requests", "tech": "HTTPS + API key"},
+        {"from": "proxy", "to": "app", "label": "Streamable HTTP"},
+        {"from": "app", "to": "secrets", "label": "read at start"},
+        {"from": "app", "to": "data_vol", "label": "read / write"},
+        {"from": "app", "to": "log_sink", "label": "JSON logs, traces", "kind": "async"},
+        {"from": "app", "to": "backends", "label": "R2+ adapters", "kind": "async"}
+      ]
+    },
+    {
+      "id": "security",
+      "name": "10. Security & Trust Boundaries",
+      "kind": "graph",
+      "description": "Trust zones and enforcement points: auth, policy guard, write gate, PII masking, untrusted-text separation, audit",
+      "groups": [
+        {"id": "untrusted", "label": "Untrusted zone", "style": "zone"},
+        {"id": "trusted", "label": "Server trust zone", "style": "zone"},
+        {"id": "data", "label": "Data zone (synthetic PII in R1)", "style": "zone"}
+      ],
+      "nodes": [
+        {"id": "adjuster", "label": "Claims Adjuster", "type": "person", "row": 0, "col": 0},
+        {"id": "mcp_clients", "label": "MCP clients: AI assistants + triage agent system", "type": "external_system", "row": 1.5, "col": 0, "group": "untrusted"},
+        {"id": "docs_untrusted", "label": "Claim PDFs (may contain injection text)", "type": "datastore", "row": 3, "col": 0, "group": "untrusted"},
+        {"id": "tls", "label": "TLS + Origin check (proposed proxy)", "type": "security", "row": 1, "col": 1.5, "group": "trusted"},
+        {"id": "secrets", "label": "Env vars / secret store (API-key hashes)", "type": "security", "row": 0, "col": 2.5, "group": "trusted"},
+        {"id": "auth", "label": "API-Key Auth (hashed key config)", "type": "security", "row": 1, "col": 2.5, "group": "trusted"},
+        {"id": "audit", "label": "Audit Log (append-only, 90 days)", "type": "datastore", "row": 2, "col": 2.5, "group": "trusted"},
+        {"id": "guard", "label": "Policy Guard (RBAC + LOB + rate limit)", "type": "security", "row": 1, "col": 3.5, "group": "trusted"},
+        {"id": "doc_ex", "label": "Document Extractor (untrusted-text separator)", "type": "security", "row": 3, "col": 3.5, "group": "trusted"},
+        {"id": "masker", "label": "PII Masker (SSN, bank: last 4)", "type": "security", "row": 0, "col": 4.5, "group": "trusted"},
+        {"id": "registry", "label": "MCP Capability Layer (schema validation)", "type": "service", "row": 1, "col": 4.5, "group": "trusted"},
+        {"id": "write_gate", "label": "Write Gate (preview, confirm token, commit)", "type": "security", "row": 2, "col": 4.5, "group": "trusted"},
+        {"id": "no_pay", "label": "No approve / deny / pay tool (BR-008)", "type": "note", "row": 3, "col": 4.5, "group": "trusted"},
+        {"id": "mock_db", "label": "Mock Data (SQLite fixtures)", "type": "datastore", "row": 1, "col": 6, "group": "data"},
+        {"id": "token_store", "label": "Confirm Token Store", "type": "datastore", "row": 2, "col": 6, "group": "data"}
+      ],
+      "edges": [
+        {"from": "adjuster", "to": "mcp_clients", "label": "confirms previews"},
+        {"from": "mcp_clients", "to": "tls", "label": "MCP requests", "tech": "HTTPS"},
+        {"from": "tls", "to": "auth", "label": "API key header"},
+        {"from": "auth", "to": "secrets", "label": "hashed key lookup"},
+        {"from": "auth", "to": "guard", "label": "user, role, LOBs"},
+        {"from": "guard", "to": "registry", "label": "authorised call"},
+        {"from": "guard", "to": "audit", "label": "refusals", "kind": "async"},
+        {"from": "registry", "to": "masker", "label": "every response + log line"},
+        {"from": "registry", "to": "write_gate", "label": "write tools"},
+        {"from": "registry", "to": "doc_ex", "label": "extract"},
+        {"from": "docs_untrusted", "to": "doc_ex", "label": "PDF bytes", "kind": "data"},
+        {"from": "write_gate", "to": "token_store", "label": "single-use token, 5 min"},
+        {"from": "write_gate", "to": "audit", "label": "preview, commit, refusal", "kind": "async"},
+        {"from": "registry", "to": "mock_db", "label": "LOB-scoped queries", "tech": "via adapters"}
+      ]
+    }
+  ]
+}

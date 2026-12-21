@@ -1,0 +1,25 @@
+services:
+  claims-triage-mcp:
+    build: .
+    image: claims-triage-mcp-server:0.1.0
+    container_name: claims-triage-mcp
+    ports:
+      - "127.0.0.1:8000:8000"   # published on localhost only
+    environment:
+      CLAIMS_MCP_LOG_LEVEL: ${CLAIMS_MCP_LOG_LEVEL:-INFO}
+      CLAIMS_MCP_ALLOWED_ORIGINS: ${CLAIMS_MCP_ALLOWED_ORIGINS:-}
+      CLAIMS_MCP_RATE_LIMIT_PER_MIN: ${CLAIMS_MCP_RATE_LIMIT_PER_MIN:-60}
+    volumes:
+      - claims-data:/data
+      # To use your own keys instead of the dev keys:
+      # - ./config/api-keys.json:/app/config/api-keys.json:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    restart: unless-stopped
+
+volumes:
+  claims-data:

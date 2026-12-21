@@ -1,0 +1,33 @@
+---
+title: 9. Deployment View
+---
+flowchart LR
+  remote_clients["Remote MCP clients + triage agent system"]:::t_external_system
+  log_sink["Log / Trace Sink"]:::t_external_system
+  backends["Policy Admin System / Claims DB / Document Store (R2+)"]:::t_external_system
+  subgraph dev["Developer workstation"]
+    desktop["Claude Desktop / Claude Code"]:::t_ui
+    dev_srv["MCP server process (stdio)<br/>[Python, FastMCP]"]:::t_service
+    dev_db[("SQLite fixtures (local)")]:::t_datastore
+  end
+  subgraph shared["Shared deployment (proposed: container host)"]
+    subgraph private["Private network (proposed)"]
+      secrets["Env vars / secret store (API-key hashes)"]:::t_security
+      app["App container: MCP server (transport, auth, guard, capability layer, services, write gate, masker, adapters, cache)<br/>[Docker (proposed)]"]:::t_service
+      data_vol[("Persistent volume: SQLite (fixtures, tokens, audit)")]:::t_datastore
+    end
+    proxy["TLS reverse proxy + Origin check (proposed)"]:::t_security
+  end
+  desktop -->|"spawns [stdio]"| dev_srv
+  dev_srv -->|"read / write"| dev_db
+  remote_clients -->|"MCP requests [HTTPS + API key]"| proxy
+  proxy -->|"Streamable HTTP"| app
+  app -->|"read at start"| secrets
+  app -->|"read / write"| data_vol
+  app -.->|"JSON logs, traces"| log_sink
+  app -.->|"R2+ adapters"| backends
+  classDef t_datastore fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_security fill:#f8cecc,stroke:#b85450,color:#000
+  classDef t_service fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_ui fill:#ffe6cc,stroke:#d79b00,color:#000
