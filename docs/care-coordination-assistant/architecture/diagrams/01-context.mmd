@@ -1,0 +1,30 @@
+---
+title: 1. System Context
+---
+flowchart LR
+  coordinator(["Care Coordinator"]):::t_person
+  approver(["Approver (senior coordinator / clinician)"]):::t_person
+  compliance(["Privacy / Compliance Officer"]):::t_person
+  sec_eng(["Security Engineer"]):::t_person
+  integ_eng(["Integration Engineer (FDE)"]):::t_person
+  assistant["Care-Coordination Assistant (coordinator app + EHR, Scheduling, Care Actions MCP servers)"]:::t_system
+  claude["Claude API (BAA in place)"]:::t_external_system
+  idp["Identity provider (OAuth 2.1)"]:::t_external_system
+  vault["Token vault"]:::t_external_system
+  ehrs["EHR A / EHR B (read-only)"]:::t_external_system
+  sched_sys["Scheduling systems ×3"]:::t_external_system
+  referral["Referral platform"]:::t_external_system
+  coordinator -->|"discharge follow-up"| assistant
+  approver -->|"approve / reject proposals"| assistant
+  compliance -.->|"query audit log"| assistant
+  sec_eng -.->|"vault, OAuth, rotation"| assistant
+  integ_eng -.->|"adds source-system adapters"| assistant
+  assistant -->|"tool-use loop [HTTPS]"| claude
+  assistant -->|"validate tokens [JWKS]"| idp
+  assistant -->|"per-user tokens"| vault
+  assistant -->|"read summaries as user [FHIR / vendor API]"| ehrs
+  assistant -->|"search slots, book after approval"| sched_sys
+  assistant -->|"create referral after approval"| referral
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_person fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_system fill:#1168bd,stroke:#0b4884,color:#fff

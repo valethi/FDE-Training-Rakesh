@@ -1,0 +1,52 @@
+# Implements: T-056, SC-39, SC-38
+# One Application per deploy/prod/apps/<app>/values.yaml: adding an app is adding its values file.
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: workloads
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - git:
+        repoURL: https://github.com/__GITHUB_REPOSITORY__.git
+        revision: main
+        files:
+          - path: deploy/prod/apps/*/values.yaml
+  syncPolicy:
+    applicationsSync: create-update      # never delete a prod Application from the generator
+    preserveResourcesOnDeletion: true
+  template:
+    metadata:
+      name: '{{ .path.basename }}'
+      labels:
+        env: prod
+      annotations:
+        notifications.argoproj.io/subscribe.on-deployed.github-dispatch: ""
+        notifications.argoproj.io/subscribe.on-degraded.github-dispatch: ""
+    spec:
+      project: workloads
+      source:
+        repoURL: https://github.com/__GITHUB_REPOSITORY__.git
+        targetRevision: main
+        path: 'deploy/charts/{{ .path.basename }}'
+        helm:
+          releaseName: '{{ .path.basename }}'
+          valueFiles:
+            - '../../prod/apps/{{ .path.basename }}/values.yaml'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{ .path.basename }}'
+      # prod: no automated sync. A release manager syncs after the approved promotion PR (SC-39).
+      syncPolicy:
+        syncOptions: [CreateNamespace=true, ServerSideApply=true, PruneLast=true]
+        managedNamespaceMetadata:
+          labels:
+            pod-security.kubernetes.io/enforce: restricted
+            pod-security.kubernetes.io/audit: restricted
+            pod-security.kubernetes.io/warn: restricted
+        retry:
+          limit: 3
+          backoff: {duration: 10s, factor: 2, maxDuration: 3m}
+      revisionHistoryLimit: 10

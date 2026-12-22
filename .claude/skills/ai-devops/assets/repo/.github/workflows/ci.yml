@@ -1,0 +1,230 @@
+# Implements: T-002, T-023, T-038, SC-10, SC-29, NFR-16
+# Pull-request and main-branch gate. Only affected projects are built; "ci-ok" is the single
+# required status check, so skipped jobs never block a merge and failed ones always do.
+name: ci
+
+on:
+  pull_request:
+  merge_group:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      all: ${{ steps.affected.outputs.all }}
+      check_tasks: ${{ steps.affected.outputs.check_tasks }}
+      projects: ${{ steps.affected.outputs.projects }}
+      python: ${{ steps.affected.outputs.python }}
+      itest: ${{ steps.affected.outputs.itest }}
+      devops: ${{ steps.affected.outputs.devops }}
+      openapi: ${{ steps.affected.outputs.openapi }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: affected
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+        run: python3 .github/scripts/affected_projects.py --base "$BASE"
+
+  check:
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2025, macos-15]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toolchain
+        with:
+          cache-read-only: ${{ github.ref != 'refs/heads/main' }}
+      - name: Lint, type check and unit tests (affected projects)
+        env:
+          TASKS: ${{ needs.changes.outputs.check_tasks }}
+        run: ./gradlew uvSync $TASKS --continue
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-results-${{ matrix.os }}
+          path: "**/build/test-results/**/*.xml"
+          if-no-files-found: ignore
+          retention-days: 14
+
+  offline-unit:
+    # FR-TEST-03 / T-023: unit and rule tests must pass with no network at all. Dependencies are
+    # installed first; pytest then runs inside a fresh network namespace (loopback only).
+    needs: changes
+    if: needs.changes.outputs.python == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toolchain
+      - run: ./gradlew uvSync
+      - name: Unit tests of affected apps and libs, network blocked
+        env:
+          PROJECTS: ${{ needs.changes.outputs.projects }}
+        run: |
+          mapfile -t dirs < <(python3 -c 'import json,os; [print(p) for p in json.loads(os.environ["PROJECTS"]) if p.startswith(("apps/","libs/"))]')
+          for d in "${dirs[@]}"; do
+            [ -d "$d/tests" ] || continue
+            echo "::group::$d (offline)"
+            sudo unshare --net -- sudo -u "$USER" env "PATH=$PATH" "HOME=$HOME" UV_OFFLINE=1 \
+              uv run --no-sync pytest -q -p no:cacheprovider -p no:common_testkit "$d/tests"
+            echo "::endgroup::"
+          done
+
+  secret-scan:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: gitleaks (full history)
+        run: >
+          docker run --rm -u "$(id -u):$(id -g)" -v "$PWD:/repo" ghcr.io/gitleaks/gitleaks:v8.30.1
+          git /repo --redact --verbose --exit-code 1
+
+  dependency-audit:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.17"
+          python-version: "3.12"
+      - name: pip-audit on the locked dependency set
+        run: |
+          uv export --frozen --all-packages --no-dev --no-emit-workspace --format requirements-txt -o "$RUNNER_TEMP/requirements.txt"
+          uvx --from pip-audit==2.10.1 pip-audit --strict --disable-pip --require-hashes -r "$RUNNER_TEMP/requirements.txt"
+
+  openapi:
+    needs: changes
+    if: needs.changes.outputs.openapi == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
+        with:
+          version: "0.13.17"
+          python-version: "3.12"
+      - name: Validate every OpenAPI spec
+        run: |
+          shopt -s nullglob
+          specs=(docs/use-cases/*/api/*.yaml)
+          for spec in "${specs[@]}"; do
+            uvx --from openapi-spec-validator==0.9.0 openapi-spec-validator "$spec"
+          done
+
+  itest:
+    needs: changes
+    if: needs.changes.outputs.itest != '[]' && needs.changes.outputs.itest != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.itest) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toolchain
+      - name: Integration tests (Testcontainers; Docker is required, so skips fail)
+        env:
+          QE_REQUIRE_DOCKER: "1"
+          APP: ${{ matrix.app }}
+        run: ./gradlew uvSync ":qe:itest:${APP}:itest"
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: itest-${{ matrix.app }}
+          path: qe/itest/${{ matrix.app }}/build/test-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  devops:
+    needs: changes
+    if: needs.changes.outputs.devops == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: actionlint
+        run: >
+          docker run --rm -v "$PWD:/repo" -w /repo rhysd/actionlint:1.7.12 -color
+      - name: Actions pinned to commit SHAs
+        run: python3 .github/scripts/pin_actions.py .github --check
+      - name: CI script tests
+        run: |
+          python3 -m pip install --quiet --disable-pip-version-check pytest==9.2.0 pyyaml==6.0.5
+          python3 -m pytest -q -p no:cacheprovider .github/scripts/tests
+      - uses: azure/setup-helm@2f5e7bc67f1f9972ab16657bb795f36d8f04de0e # v5.1.0
+        with:
+          version: v4.3.3
+      - name: Helm lint and render every chart with every environment's values
+        run: |
+          set -euo pipefail
+          for chart in deploy/charts/*/; do
+            app=$(basename "$chart")
+            helm lint "$chart" --set image.repository=r --set image.tag=0000000 \
+              --set ingress.host=h --set ingress.certificateArn=a
+            for values in deploy/*/apps/"$app"/values.yaml; do
+              helm template "$app" "$chart" -f "$values" --set image.tag=0000000 --set batch.enabled=true > /dev/null
+              echo "rendered $chart with $values"
+            done
+          done
+      - name: Check DevOps conventions
+        run: python3 .github/scripts/check_devops.py --repo . --all-apps
+      - name: Trivy misconfiguration scan (Terraform, Helm, Dockerfiles, Kubernetes)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: config
+          scan-ref: .
+          severity: CRITICAL,HIGH
+          exit-code: "1"
+
+  ci-ok:
+    if: always()
+    needs: [changes, check, offline-unit, secret-scan, dependency-audit, openapi, itest, devops]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 2
+    steps:
+      - name: All required jobs passed or were skipped
+        env:
+          RESULTS: ${{ toJSON(needs.*.result) }}
+        run: |
+          echo "$RESULTS"
+          if echo "$RESULTS" | grep -Eq '"(failure|cancelled)"'; then exit 1; fi

@@ -1,0 +1,42 @@
+# dev values for deploy/charts/invoice-extraction-service. Argo CD renders the chart with this file.
+# image.tag is changed only by a promotion PR (CI for dev, workflow "promote" for later environments).
+image:
+  repository: 111111111111.dkr.ecr.eu-west-1.amazonaws.com/invoice-extraction-service   # TODO(platform): real account ID
+  tag: ""
+
+env:
+  IES_LOG_LEVEL: DEBUG
+  IES_MODEL: claude-opus-5-5
+  IES_EFFORT: medium
+  IES_CONCURRENCY: "4"
+
+secrets:
+  enabled: true
+  objects:
+    - objectName: dev/invoice-extraction-service/anthropic-api-key   # one key per environment (SC-11)
+      key: anthropic-api-key
+      env: ANTHROPIC_API_KEY
+    - objectName: dev/invoice-extraction-service/client-api-keys
+      key: client-api-keys
+      env: IES_API_KEYS
+
+autoscaling:
+  enabled: true
+  minReplicas: 1
+  maxReplicas: 3
+
+podDisruptionBudget:
+  minAvailable: 1
+
+ingress:
+  enabled: true
+  host: invoices.dev.internal.example.com                                   # TODO(platform): internal zone
+  certificateArn: arn:aws:acm:eu-west-1:111111111111:certificate/00000000-0000-0000-0000-000000000000   # TODO(platform)
+
+networkPolicy:
+  enabled: true
+  ingressCidrs: [10.10.0.0/20, 10.10.16.0/20]     # private app subnets (internal ALB ENIs)
+  databaseCidrs: [10.10.64.0/24, 10.10.65.0/24]   # database subnets (results index, C-16)
+
+batch:
+  enabled: false

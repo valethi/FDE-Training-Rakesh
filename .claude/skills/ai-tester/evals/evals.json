@@ -1,0 +1,46 @@
+{
+  "skill_name": "ai-tester",
+  "evals": [
+    {
+      "id": 1,
+      "name": "invoice-all-suites",
+      "prompt": "Write the QE test suites for invoice-extraction-service from its implementation plan.",
+      "expected_output": "libs/common-testkit plus qe/itest, qe/e2e, qe/nft and qe/ab-testing suites for invoice-extraction-service; WireMock Claude stub with wire assertions; negative-only contract fuzzing of extractInvoice; thresholds traced to NFR-03 and NFR-12; experiments for ADR-07; waivers with owners; check passes for every suite; check_tests.py 6/6; qe/TRACEABILITY-invoice-extraction-service.md written; e2e and nft run against a local uvicorn.",
+      "files": [
+        "docs/use-cases/invoice-extraction-service/plan/work-items.json",
+        "docs/use-cases/invoice-extraction-service/plan/invoice-extraction-service-implementation-plan.md",
+        "docs/use-cases/invoice-extraction-service/api/invoice-extraction-service-openapi.yaml"
+      ],
+      "assertions": [
+        "./gradlew check passes for libs/common-testkit and all four suites",
+        "check_tests.py reports 6/6",
+        "qe/e2e and qe/nft import nothing from the app",
+        "Every test function carries a covers marker",
+        "Tests for unbuilt tasks are gated with needs_task and reported as waiting in the traceability file",
+        "No test spends tokens unless marked live"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "load-tests-only",
+      "prompt": "add load tests for the invoice API - p95 has to stay under 30s and we promised 99.5% availability",
+      "expected_output": "qe/nft/invoice-extraction-service with thresholds.yaml entries traced to NFR-03 and NFR-12, a Locust profile per scenario, the extract scenario marked live and gated on the extract endpoint task; nft check passes.",
+      "files": [],
+      "assertions": [
+        "thresholds.yaml has p95 <= 30000 ms with source NFR-03 and an error-rate bound with source NFR-12",
+        "The extract load test is marked live"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "ab-experiment",
+      "prompt": "We need evidence for ADR-07 - set up an A/B experiment comparing opus 5.5 and sonnet 5.5 on the invoice set, cost must not go up",
+      "expected_output": "An experiment YAML with A = claude-opus-5-5, B = claude-sonnet-5-5, primary valid rate, cost guardrail with no allowed regression, sizing guidance, offline validation test passing.",
+      "files": [],
+      "assertions": [
+        "Experiment file names ADR-07 as its source",
+        "Offline validation test passes without an API key"
+      ]
+    }
+  ]
+}

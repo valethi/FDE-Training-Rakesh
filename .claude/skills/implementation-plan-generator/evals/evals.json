@@ -1,0 +1,41 @@
+{
+  "skill_name": "implementation-plan-generator",
+  "evals": [
+    {
+      "id": 1,
+      "name": "invoice-extraction",
+      "prompt": "Create the engineering implementation plan for docs/use-cases/invoice-extraction-service using its requirements, HLSA, security architecture and API spec.",
+      "expected_output": "plan/ folder with the implementation plan, work-items.json and work-breakdown.generated.md; milestones from foundations to the Phase 3 pilot; the 70-minute course slice identified; plan_tool.py passes with full coverage of 32 Must FRs, 18 NFRs, C-01..C-16, SC-01..SC-37 and both API operations.",
+      "files": [
+        "docs/use-cases/invoice-extraction-service/invoice-extraction-service-requirements.md",
+        "docs/use-cases/invoice-extraction-service/hlsa/invoice-extraction-service-hlsa.md",
+        "docs/use-cases/invoice-extraction-service/security/invoice-extraction-service-security-architecture.md",
+        "docs/use-cases/invoice-extraction-service/api/invoice-extraction-service-openapi.yaml"
+      ],
+      "expectations": [
+        "An implementation plan Markdown file, work-items.json and the generated work breakdown were produced",
+        "plan_tool.py passes all checks, including coverage of Must FRs, NFRs, components, security controls and API operations",
+        "Milestones start with foundations and a walking skeleton; the course MVP milestone's exit criteria match requirements section 14",
+        "The 70-minute course build is identified as a subset of tasks, with stretch work marked",
+        "Every HLSA component has an implementation brief with an interface, key logic, controls and tests",
+        "Both API operations have handler, error mapping and contract-test work",
+        "Gating decisions name the tasks they block and a default",
+        "No calendar dates or hour estimates; sizes use the XS-XL scale"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "missing-inputs-stripe",
+      "prompt": "break the stripe subscription billing project into an implementation plan with tasks (docs/use-cases/stripe-subscription-billing)",
+      "expected_output": "The skill reports that the HLSA, security architecture and API spec are missing, offers to generate them with the matching skills, and plans only if the user agrees.",
+      "files": [
+        "docs/use-cases/stripe-subscription-billing/stripe-subscription-billing-requirements.md"
+      ],
+      "expectations": [
+        "Names the missing inputs (HLSA, security architecture, API spec)",
+        "Offers to generate them with hlsa-generator, security-architecture-generator and api-spec-generator",
+        "Does not silently produce a plan with invented components"
+      ]
+    }
+  ]
+}

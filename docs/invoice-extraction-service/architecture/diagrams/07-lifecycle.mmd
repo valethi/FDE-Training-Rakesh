@@ -1,0 +1,19 @@
+---
+title: 7. Invoice Lifecycle
+---
+stateDiagram-v2
+  state "Received" as Received
+  state "Attempt 1" as Attempt1
+  state "Attempt 2 (retry)" as Attempt2
+  state "valid" as Valid
+  state "needs_review" as NeedsReview
+  [*] --> Received
+  Received --> Attempt1 : supported file
+  Received --> NeedsReview : unsupported_input
+  Attempt1 --> Valid : passes
+  Attempt1 --> Attempt2 : fails (errors fed back)
+  Attempt1 --> NeedsReview : api_error / refusal
+  Attempt2 --> Valid : passes
+  Attempt2 --> NeedsReview : fails again
+  Valid --> [*]
+  NeedsReview --> [*]

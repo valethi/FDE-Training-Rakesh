@@ -1,0 +1,71 @@
+# Implements: T-055, ADR-10, NFR-12
+# Cluster add-ons for test, pinned chart versions (bump by PR; Renovate can automate). IAM for each
+# add-on comes from EKS Pod Identity associations created by Terraform (deploy/test/terraform).
+apiVersion: argoproj.io/v1alpha1
+kind: ApplicationSet
+metadata:
+  name: addons
+  namespace: argocd
+spec:
+  goTemplate: true
+  goTemplateOptions: ["missingkey=error"]
+  generators:
+    - list:
+        elements:
+          - name: aws-load-balancer-controller
+            namespace: kube-system
+            repoURL: https://aws.github.io/eks-charts
+            chart: aws-load-balancer-controller
+            version: 3.8.0
+            values: |
+              clusterName: __PREFIX__-test
+              region: __REGION__
+              vpcId: ""     # TODO(platform): from terraform output vpc_id
+              serviceAccount: {create: true, name: aws-load-balancer-controller}
+          - name: secrets-store-csi
+            namespace: kube-system
+            repoURL: https://aws.github.io/secrets-store-csi-driver-provider-aws
+            chart: secrets-store-csi-driver-provider-aws
+            version: 4.0.0
+            values: |
+              secrets-store-csi-driver:
+                install: true
+                syncSecret: {enabled: true}
+                enableSecretRotation: true
+          - name: metrics-server
+            namespace: kube-system
+            repoURL: https://kubernetes-sigs.github.io/metrics-server/
+            chart: metrics-server
+            version: 3.14.0
+            values: ""
+          - name: cluster-autoscaler
+            namespace: kube-system
+            repoURL: https://kubernetes.github.io/autoscaler
+            chart: cluster-autoscaler
+            version: 9.61.0
+            values: |
+              autoDiscovery: {clusterName: __PREFIX__-test}
+              awsRegion: __REGION__
+              rbac:
+                serviceAccount: {create: true, name: cluster-autoscaler}
+              extraArgs: {balance-similar-node-groups: true, skip-nodes-with-system-pods: false}
+  template:
+    metadata:
+      name: 'addon-{{ .name }}'
+      labels:
+        env: test
+    spec:
+      project: platform
+      source:
+        repoURL: '{{ .repoURL }}'
+        chart: '{{ .chart }}'
+        targetRevision: '{{ .version }}'
+        helm:
+          releaseName: '{{ .name }}'
+          values: '{{ .values }}'
+      destination:
+        server: https://kubernetes.default.svc
+        namespace: '{{ .namespace }}'
+      syncPolicy:
+        automated: {prune: false, selfHeal: true}
+        syncOptions: [ServerSideApply=true]

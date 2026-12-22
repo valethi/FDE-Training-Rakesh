@@ -1,0 +1,59 @@
+---
+title: 6. Data Model
+---
+erDiagram
+  Invoice {
+    string invoice_number PK
+    string vendor_name
+    date invoice_date
+    string po_number
+    string currency
+    decimal subtotal
+    decimal tax
+    decimal total
+  }
+  LineItem {
+    string invoice_number FK
+    string description
+    decimal quantity
+    decimal unit_price
+    decimal amount
+  }
+  ExtractionResult {
+    string source_file PK
+    string invoice_number FK
+    string status
+    int attempts
+    decimal cost
+  }
+  NeedsReviewRecord {
+    string source_file PK
+    string reason
+    int attempts
+    json errors
+    json raw_response
+    string request_id
+  }
+  UsageLog {
+    string request_id PK
+    string source_file FK
+    int attempt
+    string model
+    int input_tokens
+    int output_tokens
+    int cache_read_tokens
+    int cache_write_tokens
+    decimal cost
+  }
+  PriceConfig {
+    string model PK
+    decimal input_per_mtok
+    decimal output_per_mtok
+    decimal cache_write_per_mtok
+    decimal cache_read_per_mtok
+  }
+  Invoice ||--o{ LineItem : "has"
+  ExtractionResult |o--o| Invoice : "valid record"
+  ExtractionResult |o--o| NeedsReviewRecord : "or review record"
+  ExtractionResult ||--o{ UsageLog : "billed by"
+  PriceConfig ||--o{ UsageLog : "prices"

@@ -1,0 +1,16 @@
+---
+title: 8. Confirm Token Lifecycle
+---
+stateDiagram-v2
+  state "Issued" as Issued
+  state "Used (committed)" as Used
+  state "Expired" as Expired
+  state "Revoked (proposed)" as Revoked
+  [*] --> Issued : preview call
+  Issued --> Used : commit, same user + tool + args, within 5 min
+  Issued --> Expired : 5 min elapsed
+  Issued --> Revoked : args or user mismatch
+  Used --> Used : reuse attempt rejected
+  Used --> [*]
+  Expired --> [*]
+  Revoked --> [*]

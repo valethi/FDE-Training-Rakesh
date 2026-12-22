@@ -1,0 +1,59 @@
+# Defaults shared by every environment. Environment files live in deploy/<env>/apps/__APP__/values.yaml.
+image:
+  repository: ""            # <account>.dkr.ecr.<region>.amazonaws.com/__APP__
+  tag: ""                   # git commit SHA; changed only by the promotion PR (never "latest")
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+containerPort: 8000
+
+serviceAccount:
+  name: __APP__   # EKS Pod Identity association (Terraform) binds the IAM role to this name
+
+# Non-secret configuration (12-factor). Secrets come from secrets.objects below.
+env:
+  IES_LOG_LEVEL: INFO
+
+secrets:
+  enabled: false
+  # Secrets Manager names synced to a Kubernetes Secret by the CSI driver and exposed as env vars:
+  # - objectName: <env>/__APP__/<name>   (created empty by Terraform: apps.<app>.secrets)
+  #   key: <name>
+  #   env: <ENV_VAR>
+  objects: []
+
+resources:
+  requests: {cpu: 250m, memory: 384Mi}
+  limits: {memory: 768Mi}
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 6
+  targetCPUUtilizationPercentage: 70
+
+podDisruptionBudget:
+  minAvailable: 1
+
+ingress:
+  enabled: true
+  className: alb
+  host: ""                  # internal DNS name, e.g. invoices.dev.internal.example.com
+  certificateArn: ""        # ACM certificate for the host
+  groupName: ""             # optional ALB group to share one internal ALB
+
+networkPolicy:
+  enabled: true
+  ingressCidrs: []          # private subnet CIDRs where the internal ALB's ENIs live (target-type ip)
+  databaseCidrs: []         # database subnet CIDRs when the results index (C-16) is enabled
+  dnsNamespace: kube-system
+
+batch:                      # Phase 3 bulk runs (C-13, T-051)
+  enabled: false
+  schedule: "0 2 * * *"
+  command: ["__APP__"]
+  args: []
+  activeDeadlineSeconds: 86400
+
+tmpSizeLimit: 512Mi
+terminationGracePeriodSeconds: 30

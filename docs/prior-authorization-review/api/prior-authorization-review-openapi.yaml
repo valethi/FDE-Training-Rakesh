@@ -1,0 +1,434 @@
+openapi: 3.1.0
+info:
+  title: Prior-Authorization Review API
+  version: 0.1.0
+  summary: Submit PA cases, read evidence-cited recommendations, sign them off, ask follow-ups and read the audit trail.
+  description: |
+    HTTP interface of the PA Review Service (`services/prior-authorization-review`). It implements
+    `prior-authorization-review-requirements.md` v0.2 and `architecture/prior-authorization-review-hlsa.md` v0.1.
+    Release 1 has no clinician UI; this API is what a UI would call (Q-009).
+
+    A submitted case is reviewed synchronously: the policy subagent, the records subagent (one call per record),
+    the borderline rule, the decision step and validation. The case comes back `pending_signoff` with a
+    recommendation, or `error` if a model call failed (never a partial recommendation, NFR-008). Only a clinician
+    sign-off makes a case `final` (BR-001).
+
+    ## Authentication
+    Per-user API key in `X-API-Key`. Keys map to one role: `intake` (submit and read cases), `clinician`
+    (read, sign off, case thread) or `auditor` (read cases and the audit trail). 401 means a missing or unknown
+    key; 403 means the role may not call the operation. `GET /health` is public.
+
+    ## Errors
+    RFC 9457 problem details (`application/problem+json`) with a machine-readable `code`:
+    `missing_api_key`, `invalid_api_key`, `forbidden_role`, `missing_documents`, `unsupported`, `invalid_request`,
+    `not_found`, `not_pending`, `reason_required`, `internal_error`. Note: FR-023's `{"error":"unsupported"}` is
+    returned as the problem `code` `unsupported` with status 422.
+
+    ## Limits
+    - Request body at most 5 MiB; documents as text or base64 PDF.
+    - Recommendation p95 ≤ 60 s for clear-cut and ≤ 120 s for borderline cases (NFR-002).
+    - Thread messages at most 4,000 characters.
+
+    ## Versioning
+    Major version in the path (`/v1`). Prompt versions used for each case are returned in the recommendation and
+    the audit trail (FR-033), separate from the API version.
+
+    ## Open questions
+    - Long-running reviews are synchronous in R1; an asynchronous submit with polling may be needed (TR-003).
+servers:
+  - url: http://localhost:{port}
+    description: Local Docker container (published on 127.0.0.1 only; synthetic data only)
+    variables:
+      port:
+        default: '8090'
+        description: Host port mapped to the container.
+security:
+  - ApiKeyAuth: []
+tags:
+  - name: Cases
+    description: Intake, recommendation and status.
+  - name: Sign-off
+    description: Clinician decision (BR-001).
+  - name: Thread
+    description: Follow-up questions on a case (FR-024 – FR-026).
+  - name: Audit
+    description: Decision audit trail (FR-033, NFR-009).
+  - name: Operations
+    description: Liveness.
+paths:
+  /v1/cases:
+    post:
+      operationId: submitCase
+      summary: Submit a PA case for review
+      description: |
+        Checks the case (FR-003, FR-023), then runs the review pipeline and stores a recommendation pending
+        clinician sign-off. Missing documents and non-PA inputs are rejected before any model call.
+      tags: [Cases]
+      x-requirements: [FR-001, FR-002, FR-003, FR-006, FR-008, FR-011, FR-014, FR-015, FR-016, FR-017, FR-019, FR-019a, FR-020, FR-023, FR-033, US-001, US-009, INT-003]
+      x-components: [HTTP API, Orchestrator, Policy subagent, Records subagent, Decision step, Validator]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CaseSubmission'}
+            example:
+              request: {requested_service: Lumbar spine MRI without contrast, payer: Acme Health Plan, patient_ref: SYN-PAT-0042, urgency: standard}
+              documents:
+                - {doc_id: POL-MRI-LS-2026, kind: policy, title: Acme Health Plan – Advanced imaging of the lumbar spine, effective_date: '2026-01-01', text: "Section 3. Coverage criteria ..."}
+                - {doc_id: REC-0042-PT, kind: record, title: Physical therapy discharge note 2026-10-30, text: "Patient completed 8 weeks of supervised physical therapy ..."}
+      responses:
+        '201':
+          description: Case reviewed. `status` is `pending_signoff` with a recommendation, or `error` with the reason.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Case'}
+              examples:
+                pending:
+                  $ref: '#/components/examples/PendingCase'
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /v1/cases/{caseId}:
+    get:
+      operationId: getCase
+      summary: Get a case with its recommendation and sign-off
+      description: A case without a sign-off is never `final` (AC-021.1).
+      tags: [Cases]
+      x-requirements: [FR-019, FR-021, US-001, AC-021.1]
+      x-components: [HTTP API, Store]
+      parameters: [{$ref: '#/components/parameters/CaseId'}]
+      responses:
+        '200':
+          description: The case.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Case'}
+              examples:
+                pending: {$ref: '#/components/examples/PendingCase'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /v1/cases/{caseId}/signoff:
+    post:
+      operationId: signOffCase
+      summary: Accept, modify or override the recommendation
+      description: |
+        Clinician only. `modify` and `override` need a reason and a `final_outcome` (BR-008, AC-022.1). The case
+        becomes `final`; the sign-off and the final outcome are written to the audit trail.
+      tags: [Sign-off]
+      x-requirements: [FR-021, FR-022, BR-001, BR-008, US-002, AC-022.1]
+      x-components: [HTTP API, Store]
+      parameters: [{$ref: '#/components/parameters/CaseId'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/SignOffRequest'}
+            examples:
+              accept: {value: {action: accept}}
+              override: {value: {action: override, final_outcome: approve, reason: Specialist letter received by phone confirms red-flag symptoms; documented in chart.}}
+      responses:
+        '200':
+          description: Signed; the case is final.
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Case'}
+              example:
+                case_id: PA-20261221-0001
+                status: final
+                request: {requested_service: Lumbar spine MRI without contrast, payer: Acme Health Plan, patient_ref: SYN-PAT-0042}
+                signoff: {clinician_id: dr.patel, action: accept, final_outcome: approve, reason: null, signed_at: '2026-12-21T11:02:00Z'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /v1/cases/{caseId}/messages:
+    post:
+      operationId: postCaseMessage
+      summary: Ask a follow-up question on a case
+      description: |
+        Clinician only. The answer uses the case's recommendation, quotes, persisted memory and the thread so far.
+        Older turns are compacted into a summary when the thread passes the threshold; the last N turns stay
+        verbatim (FR-024 – FR-026).
+      tags: [Thread]
+      x-requirements: [FR-024, FR-025, FR-026, US-008]
+      x-components: [HTTP API, Case thread]
+      parameters: [{$ref: '#/components/parameters/CaseId'}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [text]
+              properties:
+                text: {type: string, minLength: 1, maxLength: 4000}
+            example: {text: 'Which quote supports the conservative-therapy criterion?'}
+      responses:
+        '200':
+          description: The assistant's answer.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [reply, compacted]
+                properties:
+                  reply: {type: string}
+                  compacted: {type: boolean, description: True when older turns were compacted on this turn.}
+              example: {reply: 'Q3 (REC-0042-PT, paragraph 1): "Patient completed 8 weeks of supervised physical therapy".', compacted: false}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '422': {$ref: '#/components/responses/Unprocessable'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /v1/cases/{caseId}/audit:
+    get:
+      operationId: getCaseAudit
+      summary: Audit trail for a case
+      description: Auditor only. Every event with prompt versions, model ID, thinking flag, usage, recommendation and sign-off (AC-033.1).
+      tags: [Audit]
+      x-requirements: [FR-033, NFR-009, US-003, AC-033.1]
+      x-components: [HTTP API, Store]
+      parameters: [{$ref: '#/components/parameters/CaseId'}]
+      responses:
+        '200':
+          description: Events in order.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [case_id, events]
+                properties:
+                  case_id: {type: string}
+                  events: {type: array, items: {$ref: '#/components/schemas/AuditEvent'}}
+              example:
+                case_id: PA-20261221-0001
+                events:
+                  - {seq: 1, event: case_submitted, actor: intake.lee, detail: {documents: [POL-MRI-LS-2026, REC-0042-PT]}, prompt_version: null, model_id: null, created_at: '2026-12-21T10:58:01Z'}
+                  - {seq: 4, event: decision, actor: system, detail: {borderline: false, thinking_used: false, outcome: approve, output_tokens: 612}, prompt_version: decision@1.0.0, model_id: claude-sonnet-5-5, created_at: '2026-12-21T10:58:40Z'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /health:
+    get:
+      operationId: getHealth
+      summary: Liveness check
+      tags: [Operations]
+      x-requirements: [NFR-008]
+      x-components: [HTTP API]
+      security: []
+      responses:
+        '200':
+          description: Running; shows the model and the stable prompt versions.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, model]
+                properties:
+                  status: {type: string, const: ok}
+                  model: {type: string}
+                  prompts: {type: object, additionalProperties: {type: string}}
+              example: {status: ok, model: claude-sonnet-5-5, prompts: {decision: 1.0.0, policy_subagent: 1.0.0, records_subagent: 1.0.0, thread: 1.0.0}}
+        '500': {$ref: '#/components/responses/InternalError'}
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Per-user key mapped to a role (intake, clinician, auditor); stored hashed on the server.
+  parameters:
+    CaseId:
+      name: caseId
+      in: path
+      required: true
+      schema: {type: string, pattern: '^PA-\d{8}-\d{4}$'}
+  schemas:
+    Problem:
+      type: object
+      required: [type, title, status, code]
+      properties:
+        type: {type: string, format: uri-reference, default: about:blank}
+        title: {type: string}
+        status: {type: integer}
+        code: {type: string, enum: [missing_api_key, invalid_api_key, forbidden_role, missing_documents, unsupported, invalid_request, not_found, not_pending, reason_required, internal_error]}
+        detail: {type: string}
+        missing: {type: array, items: {type: string}, description: For missing_documents, what is missing.}
+    PARequest:
+      type: object
+      additionalProperties: false
+      required: [requested_service, payer, patient_ref]
+      properties:
+        requested_service: {type: string, minLength: 1}
+        payer: {type: string, minLength: 1}
+        patient_ref: {type: string, minLength: 1, description: De-identified patient reference.}
+        urgency: {type: string, enum: [standard, urgent], default: standard}
+        notes: {type: string}
+    CaseDocument:
+      type: object
+      additionalProperties: false
+      required: [doc_id, kind, title]
+      properties:
+        doc_id: {type: string, pattern: '^[A-Za-z0-9._-]{1,64}$'}
+        kind: {type: string, enum: [policy, record]}
+        title: {type: string}
+        effective_date: {type: [string, 'null'], format: date}
+        text: {type: string, description: Document text. Exactly one of text or pdf_base64.}
+        pdf_base64: {type: string, description: Base64 PDF; its text is extracted for quoting.}
+    CaseSubmission:
+      type: object
+      x-data-entity: PACase
+      additionalProperties: false
+      required: [request, documents]
+      properties:
+        request: {$ref: '#/components/schemas/PARequest'}
+        documents: {type: array, items: {$ref: '#/components/schemas/CaseDocument'}}
+    Quote:
+      type: object
+      x-data-entity: Quote
+      required: [quote_id, doc_id, kind, location, text]
+      properties:
+        quote_id: {type: string, pattern: '^Q\d+$'}
+        doc_id: {type: string}
+        kind: {type: string, enum: [policy, record]}
+        criterion_id: {type: [string, 'null']}
+        stance: {type: [string, 'null'], enum: [supports, contradicts, null]}
+        location: {type: string}
+        text: {type: string, description: Verbatim text found in the source document.}
+    Assessment:
+      type: object
+      required: [criterion_id, criterion, status, quote_ids]
+      properties:
+        criterion_id: {type: string}
+        criterion: {type: string}
+        status: {type: string, enum: [met, not_met, insufficient]}
+        quote_ids: {type: array, items: {type: string}}
+        note: {type: string}
+    Recommendation:
+      type: object
+      x-data-entity: Recommendation
+      required: [case_id, outcome, borderline, assessments, quotes, rationale, prompt_versions, model_id, thinking_used]
+      properties:
+        case_id: {type: string}
+        outcome: {type: string, enum: [approve, deny, pend], description: Derived in code from assessments (FR-019a).}
+        borderline: {type: boolean}
+        assessments: {type: array, items: {$ref: '#/components/schemas/Assessment'}}
+        quotes: {type: array, items: {$ref: '#/components/schemas/Quote'}}
+        rationale: {type: string}
+        unsupported_claims: {type: array, items: {type: string}, description: Claims that failed validation after one regeneration; shown to the clinician.}
+        prompt_versions: {type: object, additionalProperties: {type: string}}
+        model_id: {type: string}
+        thinking_used: {type: boolean}
+        decision_output_tokens: {type: integer}
+    SignOff:
+      type: object
+      x-data-entity: SignOff
+      required: [clinician_id, action, final_outcome, signed_at]
+      properties:
+        clinician_id: {type: string}
+        action: {type: string, enum: [accept, modify, override]}
+        final_outcome: {type: string, enum: [approve, deny, pend]}
+        reason: {type: [string, 'null']}
+        signed_at: {type: string, format: date-time}
+    SignOffRequest:
+      type: object
+      additionalProperties: false
+      required: [action]
+      properties:
+        action: {type: string, enum: [accept, modify, override]}
+        final_outcome: {type: string, enum: [approve, deny, pend], description: Required for modify and override.}
+        reason: {type: string, maxLength: 2000, description: Required for modify and override.}
+    Case:
+      type: object
+      required: [case_id, status, request]
+      properties:
+        case_id: {type: string}
+        status: {type: string, enum: [intake, in_review, pending_signoff, final, rejected, error]}
+        request: {$ref: '#/components/schemas/PARequest'}
+        recommendation: {oneOf: [{$ref: '#/components/schemas/Recommendation'}, {type: 'null'}]}
+        signoff: {oneOf: [{$ref: '#/components/schemas/SignOff'}, {type: 'null'}]}
+        error: {type: [string, 'null']}
+    AuditEvent:
+      type: object
+      x-data-entity: AuditEvent
+      required: [seq, event, actor, created_at]
+      properties:
+        seq: {type: integer}
+        event: {type: string}
+        actor: {type: string}
+        detail: {type: object}
+        prompt_version: {type: [string, 'null']}
+        model_id: {type: [string, 'null']}
+        created_at: {type: string, format: date-time}
+  examples:
+    PendingCase:
+      value:
+        case_id: PA-20261221-0001
+        status: pending_signoff
+        request: {requested_service: Lumbar spine MRI without contrast, payer: Acme Health Plan, patient_ref: SYN-PAT-0042, urgency: standard}
+        recommendation:
+          case_id: PA-20261221-0001
+          outcome: approve
+          borderline: false
+          assessments:
+            - {criterion_id: C1, criterion: At least 6 weeks of conservative therapy, status: met, quote_ids: [Q1, Q3]}
+          quotes:
+            - {quote_id: Q1, doc_id: POL-MRI-LS-2026, kind: policy, criterion_id: C1, stance: null, location: Section 3.1, text: "documented failure of at least 6 weeks of conservative therapy"}
+            - {quote_id: Q3, doc_id: REC-0042-PT, kind: record, criterion_id: C1, stance: supports, location: paragraph 1, text: "Patient completed 8 weeks of supervised physical therapy"}
+          rationale: All criteria are met by quoted evidence.
+          unsupported_claims: []
+          prompt_versions: {decision: 1.0.0, policy_subagent: 1.0.0, records_subagent: 1.0.0}
+          model_id: claude-sonnet-5-5
+          thinking_used: false
+          decision_output_tokens: 612
+        signoff: null
+        error: null
+  responses:
+    Unauthorized:
+      description: Missing or unknown API key.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: about:blank, title: Unauthorized, status: 401, code: missing_api_key, detail: Send your key in the X-API-Key header.}
+    Forbidden:
+      description: The role may not call this operation.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: about:blank, title: Forbidden, status: 403, code: forbidden_role, detail: Role intake cannot sign off cases.}
+    NotFound:
+      description: No such case.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: about:blank, title: Not Found, status: 404, code: not_found, detail: No case PA-20261221-0099.}
+    Conflict:
+      description: The case is not pending sign-off.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: about:blank, title: Conflict, status: 409, code: not_pending, detail: Case PA-20261221-0001 is final.}
+    Unprocessable:
+      description: Missing documents, not a PA request, invalid body, or a sign-off without a required reason.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          examples:
+            missingDocuments: {value: {type: about:blank, title: Unprocessable Content, status: 422, code: missing_documents, detail: The case is missing a payer policy., missing: [payer policy]}}
+            unsupported: {value: {type: about:blank, title: Unprocessable Content, status: 422, code: unsupported, detail: The request does not name a requested service.}}
+            reasonRequired: {value: {type: about:blank, title: Unprocessable Content, status: 422, code: reason_required, detail: A reason is required to override.}}
+    InternalError:
+      description: Unexpected error.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: about:blank, title: Internal Server Error, status: 500, code: internal_error, detail: Unexpected error.}
+x-source-documents:
+  requirements: ../prior-authorization-review-requirements.md (v0.2, 2026-12-21)
+  hlsa: ../architecture/prior-authorization-review-hlsa.md (v0.1, 2026-12-21)

@@ -1,0 +1,12 @@
+Meeting notes - HR sync, 12 Nov
+
+- HR wants to get rid of the leave spreadsheet. Employees email managers today, managers forward to HR, HR updates the sheet. Lots of errors, balances wrong every month.
+- New leave portal: employee applies for leave (casual, sick, earned), sees balance before applying.
+- Manager approves/rejects, should get notified. If manager doesn't act in 3 working days it goes to their manager.
+- Sick leave more than 2 days needs a medical certificate upload.
+- Balances: 12 casual, 10 sick, earned accrues 1.5/month, max carry forward 30 days earned. Casual/sick lapse on Dec 31.
+- Has to sync with payroll (we use an external payroll vendor, they take a CSV monthly?? Priya to confirm if they have an API).
+- Holiday calendar differs by office location (Pune, Bangalore, Austin).
+- Should work on phone, a lot of field staff.
+- Ravi asked about half-day leave - nobody decided.
+- Go-live before April 1 (new leave year).

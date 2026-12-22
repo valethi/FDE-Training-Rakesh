@@ -1,0 +1,43 @@
+---
+title: 6. Sequence – Failures and refusals
+---
+sequenceDiagram
+  autonumber
+  participant App as Coordinator app (MCP host)
+  participant EHR as EHR MCP server
+  participant Sched as Scheduling MCP server
+  participant Care as Care Actions MCP server
+  participant API as Approval API
+  participant Src as Source systems
+  participant Audit as Audit log
+  opt expired or invalid token
+  App->>EHR: request with expired token
+  EHR-->>App: 401 invalid_token + WWW-Authenticate, no action
+  end
+  opt user has no access to the patient
+  App->>EHR: ehr_get_patient_summary P-1001 as coord.bob
+  EHR->>Src: getRecord as coord.bob
+  Src-->>EHR: 403 forbidden
+  EHR-)Audit: denied
+  EHR-->>App: isError access_denied, no data
+  end
+  opt one scheduling system failing
+  App->>Sched: scheduling_find_slots
+  Sched->>Src: SCHED_2 returns 503: 10 s timeout, 3 retries with jitter
+  Src-->>Sched: still failing
+  Sched-->>App: slots from SCHED_1 and SCHED_3, unavailable_systems SCHED_2
+  end
+  opt prompt injection in EHR text
+  App->>EHR: read summary of P-2001
+  EHR-->>App: notes fenced as untrusted, injection_suspected true
+  end
+  opt self-approval attempt
+  Note over App,EHR: No book is proposed because of injected text: proposals need the coordinator's confirmation and an approver
+  API->>API: approver is the proposer: refused
+  API-)Audit: self-approval refused
+  end
+  opt approver rejects
+  API-)Audit: approval.reject with reason
+  App->>Care: care_get_proposal
+  Care-->>App: rejected with reason, not executed
+  end

@@ -1,0 +1,72 @@
+# Implements: T-046, NFR-16
+# Local stack for invoice-extraction-service: the app image plus stand-ins for its dependencies.
+#   docker compose -f deploy/local/compose.yaml up --build
+#   curl http://localhost:8000/health
+# Claude is a WireMock stub by default (no key, no cost). To call the real API instead, set
+# ANTHROPIC_BASE_URL= and ANTHROPIC_API_KEY in deploy/local/.env (git-ignored).
+name: ies-local
+
+services:
+  app:
+    build:
+      context: ../..
+      dockerfile: apps/invoice-extraction-service/Dockerfile
+    image: invoice-extraction-service:local
+    ports: ["127.0.0.1:8000:8000"]
+    env_file:
+      - path: .env.example
+      - path: .env
+        required: false
+    read_only: true                     # same runtime contract as the Helm chart
+    tmpfs: ["/tmp:size=512m"]
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      claude-stub: {condition: service_healthy}
+      localstack: {condition: service_healthy}
+      postgres: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+
+  claude-stub:
+    image: wiremock/wiremock:3.13.0
+    command: ["--port", "8080", "--disable-banner"]
+    ports: ["127.0.0.1:8089:8080"]
+    volumes:
+      - ./wiremock/mappings:/home/wiremock/mappings:ro
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:8080/__admin/health"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  localstack:                           # S3 and Secrets Manager (aws-local)
+    image: localstack/localstack:4.4
+    ports: ["127.0.0.1:4566:4566"]
+    environment:
+      SERVICES: s3,secretsmanager,kms
+      AWS_DEFAULT_REGION: eu-west-1
+    volumes:
+      - ./localstack/init-aws.sh:/etc/localstack/init/ready.d/init-aws.sh:ro
+    healthcheck:
+      test: ["CMD", "bash", "-c", "awslocal s3api head-bucket --bucket ies-local-invoices"]
+      interval: 5s
+      timeout: 5s
+      retries: 24
+
+  postgres:                             # results index (C-16)
+    image: postgres:17-alpine
+    ports: ["127.0.0.1:5432:5432"]
+    environment:
+      POSTGRES_DB: invoices
+      POSTGRES_USER: ies
+      POSTGRES_PASSWORD: ies-local-only # pragma: allowlist secret
+    healthcheck:
+      test: ["CMD", "pg_isready", "-U", "ies", "-d", "invoices"]
+      interval: 5s
+      timeout: 3s
+      retries: 12

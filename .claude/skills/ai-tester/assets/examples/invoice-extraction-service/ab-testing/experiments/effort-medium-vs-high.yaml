@@ -1,0 +1,13 @@
+# Does more thinking reduce needs_review routing enough to pay for itself? (NFR-01, NFR-05)
+name: effort-medium-vs-high
+hypothesis: effort high raises the valid rate over medium without breaking the cost target
+source: NFR-01
+variants:
+  A: {effort: medium}
+  B: {effort: high}
+primary: {metric: valid, kind: proportion, direction: higher}
+guardrails:
+  - {metric: cost_usd, kind: continuous, direction: lower, max_regression: 0.5}
+  - {metric: latency_ms, kind: continuous, direction: lower, max_regression: 0.5}
+alpha: 0.05
+min_samples: 30

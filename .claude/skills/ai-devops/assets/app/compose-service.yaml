@@ -1,0 +1,18 @@
+
+  __APP__:
+    build:
+      context: ../..
+      dockerfile: apps/__APP__/Dockerfile
+    image: __APP__:local
+    ports: ["127.0.0.1:__PORT__:8000"]
+    env_file:
+      - path: .env.example
+      - path: .env
+        required: false
+    read_only: true
+    tmpfs: ["/tmp:size=512m"]
+    user: "10001:10001"
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    depends_on:
+      localstack: {condition: service_healthy}

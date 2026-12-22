@@ -1,0 +1,125 @@
+# Implements: T-053, T-054, NFR-03, NFR-12, SC-39
+# Post-deployment verification. Argo CD notifications send a repository_dispatch when an app is
+# synced and healthy (or degraded) in an environment; the e2e suite (and nft in pre-prod) then
+# runs against that environment from a self-hosted runner inside its VPC, because the API is only
+# reachable on the internal ALB. Payload values are untrusted: validated first, used only via env.
+name: deployed
+
+on:
+  repository_dispatch:
+    types: [argocd-app-deployed, argocd-app-degraded]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deployed-${{ github.event.client_payload.env }}-${{ github.event.client_payload.app }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      app: ${{ steps.v.outputs.app }}
+      env: ${{ steps.v.outputs.env }}
+      revision: ${{ steps.v.outputs.revision }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: v
+        env:
+          APP: ${{ github.event.client_payload.app }}
+          ENVIRONMENT: ${{ github.event.client_payload.env }}
+          REVISION: ${{ github.event.client_payload.revision }}
+        run: |
+          [[ "$APP" =~ ^[a-z0-9][a-z0-9-]{0,62}$ && -d "apps/$APP" ]] || { echo "::error::invalid app"; exit 1; }
+          [[ "$ENVIRONMENT" =~ ^(dev|test|pre-prod|prod)$ ]] || { echo "::error::invalid env"; exit 1; }
+          [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]] || { echo "::error::invalid revision"; exit 1; }
+          { echo "app=$APP"; echo "env=$ENVIRONMENT"; echo "revision=$REVISION"; } >> "$GITHUB_OUTPUT"
+
+  degraded:
+    needs: validate
+    if: github.event.action == 'argocd-app-degraded'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+        env:
+          APP: ${{ needs.validate.outputs.app }}
+          ENVIRONMENT: ${{ needs.validate.outputs.env }}
+          REVISION: ${{ needs.validate.outputs.revision }}
+        with:
+          script: |
+            const { APP, ENVIRONMENT, REVISION } = process.env;
+            await github.rest.issues.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              title: `Degraded: ${APP} in ${ENVIRONMENT} at ${REVISION.slice(0, 7)}`,
+              body: `Argo CD reports **${APP}** degraded in **${ENVIRONMENT}** after syncing ${REVISION}.\n\nRoll back by reverting the promotion PR; see the runbook.`,
+              labels: ["incident", `env:${ENVIRONMENT}`],
+            });
+
+  e2e:
+    needs: validate
+    if: github.event.action == 'argocd-app-deployed' && needs.validate.outputs.env != 'prod'
+    runs-on: [self-hosted, linux, "vpc-${{ needs.validate.outputs.env }}"]
+    environment: ${{ needs.validate.outputs.env }}-qe # vars.BASE_URL; secrets.QE_API_KEY
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.validate.outputs.revision }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toolchain
+      - name: End-to-end and contract tests against the deployed environment
+        env:
+          APP: ${{ needs.validate.outputs.app }}
+          BASE_URL: ${{ vars.BASE_URL }}
+          QE_API_KEY: ${{ secrets.QE_API_KEY }}
+          ENVIRONMENT: ${{ needs.validate.outputs.env }}
+          QE_REQUIRE_TARGET: "1"
+        run: |
+          if [ -d "qe/e2e/$APP" ]; then ./gradlew uvSync ":qe:e2e:$APP:e2eTest"; else echo "no e2e suite for $APP"; fi
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-${{ needs.validate.outputs.env }}-${{ needs.validate.outputs.app }}
+          path: qe/e2e/${{ needs.validate.outputs.app }}/build/test-results/
+          if-no-files-found: ignore
+
+  nft:
+    needs: [validate, e2e]
+    if: needs.validate.outputs.env == 'pre-prod'
+    runs-on: [self-hosted, linux, vpc-pre-prod]
+    environment: pre-prod-qe
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ needs.validate.outputs.revision }}
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toolchain
+      - name: Load and availability tests against NFR thresholds
+        env:
+          APP: ${{ needs.validate.outputs.app }}
+          BASE_URL: ${{ vars.BASE_URL }}
+          QE_API_KEY: ${{ secrets.QE_API_KEY }}
+          ENVIRONMENT: pre-prod
+          QE_REQUIRE_TARGET: "1"
+        run: |
+          if [ -d "qe/nft/$APP" ]; then ./gradlew uvSync ":qe:nft:$APP:nftTest"; else echo "no nft suite for $APP"; fi
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nft-pre-prod-${{ needs.validate.outputs.app }}
+          path: qe/nft/${{ needs.validate.outputs.app }}/build/
+          if-no-files-found: ignore

@@ -1,0 +1,33 @@
+---
+title: 5. Sequence – Approval and execution
+---
+sequenceDiagram
+  autonumber
+  actor Appr as Approver
+  participant UI as Approver UI
+  participant API as Approval API
+  participant Store as Proposal store
+  participant Exec as Executor
+  participant Vault as Token vault
+  participant Sched as Scheduling system
+  participant Audit as Audit log
+  Appr->>UI: Open approval queue
+  UI->>API: GET /approvals?status=pending
+  API->>Store: list pending
+  Store-->>API: pending proposals
+  API-->>UI: proposals with rationale
+  Appr->>UI: Approve PR-xxxx
+  UI->>API: POST /approvals/PR-xxxx/decision approve
+  API->>API: not the proposer, status pending
+  API->>Store: compare-and-set pending to approved
+  API-)Audit: approval.approve with approver
+  API->>Exec: execute approved proposal
+  Note over Exec,Vault: Write runs as the proposing coordinator, never a service account
+  Exec->>Vault: proposer's credential for SCHED_n
+  opt timeout or 5xx: retry up to 3 with the same key, no duplicate
+  Exec->>Sched: book(slot, idempotency_key)
+  Sched-->>Exec: confirmation_id
+  end
+  Exec->>Store: approved to executed
+  Exec-)Audit: execute.book executed
+  API-->>UI: executed with confirmation

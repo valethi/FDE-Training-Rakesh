@@ -1,0 +1,65 @@
+# Implements: T-056, SC-38, SC-39
+# Common values for the Argo CD chart (argo/argo-cd 10.20.12) in every cluster.
+configs:
+  params:
+    server.insecure: false
+  cm:
+    exec.enabled: "false"                 # no terminal into pods from the UI (SC-38)
+    admin.enabled: "false"                # SSO only; the initial admin is disabled after bootstrap
+    statusbadge.enabled: "false"
+    timeout.reconciliation: 180s
+    oidc.config: |
+      name: SSO
+      issuer: https://sso.example.com      # TODO(platform): organisation IdP
+      clientID: argocd
+      clientSecret: $oidc.clientSecret
+      requestedScopes: ["openid", "profile", "email", "groups"]
+  rbac:
+    policy.default: role:readonly
+    scopes: "[groups]"
+server:
+  service:
+    type: ClusterIP                        # reached through an internal ALB or port-forward only
+  ingress:
+    enabled: false
+notifications:
+  enabled: true
+  secret:
+    create: false                          # argocd-notifications-secret holds github-token (from Secrets Manager)
+  notifiers:
+    service.webhook.github-dispatch: |
+      url: https://api.github.com/repos/__GITHUB_REPOSITORY__/dispatches
+      headers:
+        - name: Authorization
+          value: Bearer $github-token
+        - name: Accept
+          value: application/vnd.github+json
+  templates:
+    template.app-deployed: |
+      webhook:
+        github-dispatch:
+          method: POST
+          body: |
+            {"event_type": "argocd-app-deployed", "client_payload": {"app": "{{.app.metadata.name}}", "env": "{{index .app.metadata.labels "env"}}", "revision": "{{.app.status.sync.revision}}"}}
+    template.app-degraded: |
+      webhook:
+        github-dispatch:
+          method: POST
+          body: |
+            {"event_type": "argocd-app-degraded", "client_payload": {"app": "{{.app.metadata.name}}", "env": "{{index .app.metadata.labels "env"}}", "revision": "{{.app.status.sync.revision}}"}}
+  triggers:
+    trigger.on-deployed: |
+      - description: Synced and healthy; starts post-deployment tests in GitHub Actions
+        oncePer: app.status.operationState?.syncResult?.revision
+        send: [app-deployed]
+        when: app.status.operationState != nil and app.status.operationState.phase in ['Succeeded'] and app.status.health.status == 'Healthy'
+    trigger.on-degraded: |
+      - description: Health degraded after a sync
+        send: [app-degraded]
+        when: app.status.health.status == 'Degraded'
+controller:
+  resources:
+    requests: {cpu: 250m, memory: 512Mi}
+repoServer:
+  resources:
+    requests: {cpu: 100m, memory: 256Mi}

@@ -1,0 +1,3 @@
+# Required IDs that no qe/ or unit test verifies, with the reason and who verifies them instead.
+# check_tests.py accepts an ID here only with a reason and an owner.
+waivers: {}

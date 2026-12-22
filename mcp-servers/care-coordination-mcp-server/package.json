@@ -1,0 +1,44 @@
+{
+  "name": "care-coordination-mcp-server",
+  "version": "0.1.0",
+  "description": "MCP servers for the Care-Coordination Assistant: EHR (read-only), Scheduling (read-only) and Care Actions (approval-gated writes)",
+  "type": "module",
+  "private": true,
+  "bin": {
+    "care-coordination-mcp-server": "dist/index.js"
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc",
+    "start": "node dist/index.js",
+    "dev": "tsx watch src/index.ts",
+    "smoke": "tsx scripts/smoke.ts",
+    "dev-token": "tsx scripts/dev-token.ts",
+    "test:unit": "node --import tsx --test --test-concurrency=1 test/unit.test.ts test/contract.test.ts",
+    "test": "npm run test:unit && npm run smoke",
+    "eval": "tsx scripts/eval.ts",
+    "perf": "tsx scripts/perf.ts",
+    "container-check": "tsx scripts/container-check.ts",
+    "typecheck": "tsc --noEmit -p tsconfig.test.json"
+  },
+  "engines": {
+    "node": ">=20.3"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/express": "^2.0.3",
+    "@modelcontextprotocol/node": "^2.1.3",
+    "@modelcontextprotocol/server": "^2.6.0",
+    "express": "^5.3.0",
+    "jose": "^6.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@modelcontextprotocol/client": "^2.6.0",
+    "@types/express": "^5.0.6",
+    "@types/node": "^24.19.5",
+    "tsx": "^4.23.16",
+    "typescript": "^5.9.3"
+  }
+}

@@ -1,0 +1,53 @@
+---
+title: 2. Container View
+---
+flowchart LR
+  coordinator(["Care Coordinator"]):::t_person
+  approver(["Approver (senior coordinator / clinician)"]):::t_person
+  claude{{"Claude API (BAA in place)"}}:::t_ai
+  idp["Identity provider (OAuth 2.1)"]:::t_external_system
+  vault["Token vault"]:::t_security
+  ehrs["EHR A / EHR B (read-only)"]:::t_external_system
+  sched_sys["Scheduling systems ×3"]:::t_external_system
+  referral["Referral platform"]:::t_external_system
+  subgraph sys["Care-Coordination Assistant"]
+    subgraph host["Host apps (not in this repo)"]
+      app["Coordinator app (MCP host, tool-call cap 25)"]:::t_ui
+      approver_ui["Approver UI"]:::t_ui
+    end
+    subgraph servers["MCP servers (mcp-servers/care-coordination-mcp-server)"]
+      ehr_srv["EHR MCP server (read-only)<br/>[TypeScript, MCP SDK v2]"]:::t_service
+      sched_srv["Scheduling MCP server (read-only)<br/>[TypeScript, MCP SDK v2]"]:::t_service
+      care_srv["Care Actions MCP server (proposals only)<br/>[TypeScript, MCP SDK v2]"]:::t_service
+      approval_api["Approval API (/approvals, care.approve)"]:::t_security
+      audit[("Audit logs (hash-chained, per server)")]:::t_datastore
+      proposals[("Proposal store")]:::t_datastore
+      executor["Executor (approved writes, idempotency key)"]:::t_service
+    end
+  end
+  coordinator -->|"discharge follow-up"| app
+  app -->|"messages + tool definitions [HTTPS]"| claude
+  app -->|"summary resource, prompt [MCP, Bearer aud=EHR]"| ehr_srv
+  app -->|"scheduling_find_slots [MCP, Bearer aud=Scheduling]"| sched_srv
+  app -->|"propose / get / list [MCP, Bearer aud=Care Actions]"| care_srv
+  approver -->|"decide"| approver_ui
+  approver_ui -->|"POST /approvals/{id}/decision [HTTPS, care.approve]"| approval_api
+  care_srv -->|"create pending"| proposals
+  approval_api -->|"approved proposal"| executor
+  executor -->|"executed / failed"| proposals
+  ehr_srv -->|"read as user"| ehrs
+  sched_srv -->|"search as user"| sched_sys
+  executor -->|"book (idempotency key)"| sched_sys
+  executor -->|"create referral"| referral
+  ehr_srv -.->|"user credential"| vault
+  executor -.->|"proposer credential"| vault
+  ehr_srv -.->|"JWKS (all servers)"| idp
+  care_srv -.->|"every call"| audit
+  approval_api -.->|"decisions, executions"| audit
+  classDef t_ai fill:#d5e8d4,stroke:#82b366,color:#000
+  classDef t_datastore fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_person fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_security fill:#f8cecc,stroke:#b85450,color:#000
+  classDef t_service fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_ui fill:#ffe6cc,stroke:#d79b00,color:#000

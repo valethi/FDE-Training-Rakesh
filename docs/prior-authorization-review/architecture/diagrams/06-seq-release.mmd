@@ -1,0 +1,21 @@
+---
+title: 6. Sequence – Prompt release, rollout and rollback
+---
+sequenceDiagram
+  autonumber
+  actor Owner as Prompt Owner
+  participant Git as Git + CI (prompt registry)
+  participant Gate as Release gate (pa-review registry)
+  actor Appr as Prompt Approver
+  participant Reg as registry.json
+  Owner->>Git: PR: prompts/decision/1.1.0 + CHANGELOG
+  opt pass rate below threshold or self-approval: blocked
+  Git->>Gate: run regression set x3 on the candidate
+  Gate-->>Git: pass rate, consistency
+  Appr->>Gate: approve 1.1.0 (approver is not the author)
+  end
+  Gate->>Reg: candidate 1.1.0 at 5 percent
+  Owner->>Reg: promote 50 then 100 percent after monitoring
+  opt regression in production
+  Owner->>Reg: rollback: stable = last good tag, candidate cleared
+  end

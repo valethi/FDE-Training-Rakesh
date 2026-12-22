@@ -1,0 +1,9 @@
+# Each threshold names the NFR it verifies. Metric names are <scenario>_p95_ms and <scenario>_error_rate,
+# where <scenario> is a Locust tag in tests/locustfile.py.
+thresholds:
+  - metric: health_p95_ms
+    max: 500
+    source: NFR-XX
+  - metric: health_error_rate
+    max: 0.005
+    source: NFR-XX

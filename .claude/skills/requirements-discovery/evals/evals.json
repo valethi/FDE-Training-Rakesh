@@ -1,0 +1,29 @@
+{
+  "skill_name": "requirements-discovery",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "I run a chain of 6 veterinary clinics and I think we need some kind of booking app. Not really sure what it should do. Can you help me figure out the requirements?",
+      "expected_output": "Brief framing, then exactly one open question aimed at the underlying problem. No feature list, no invented requirements.",
+      "files": []
+    },
+    {
+      "id": 2,
+      "prompt": "Here are my notes from the warehouse call, I need a BRD out of this today and I can't answer questions right now: 'Returns pile up at the Leeds site. Customers wait ages for refunds. Dana (warehouse manager) wants scanners. Finance says refunds over £200 need a check. Dana says her team should approve all refunds themselves. Must be sorted before peak season.'",
+      "expected_output": "A BRD marked as incomplete that uses only the notes, surfaces the approval conflict without resolving it, treats scanners as a proposed solution, and lists missing baseline, date and owner as open questions.",
+      "files": []
+    },
+    {
+      "id": 3,
+      "prompt": "Can you check these requirements for problems? 1. The system shall be fast. 2. Managers can manage leave requests. 3. Leave requests must be approved within 3 days. 4. All leave is auto-approved if the balance is sufficient. 5. HR gets notified, etc.",
+      "expected_output": "A findings table covering vagueness, hidden multiple needs, unclear boundary, the conflict between 3 and 4 and the open list, followed by one question about the top finding.",
+      "files": []
+    },
+    {
+      "id": 4,
+      "prompt": "I have a meeting tomorrow with the head of claims at an insurer about their slow claims process. Can you prepare the questions I should ask?",
+      "expected_output": "An interview guide of eight to twelve questions with follow-ups, the three most important marked, purpose, attendees and closing decisions.",
+      "files": []
+    }
+  ]
+}

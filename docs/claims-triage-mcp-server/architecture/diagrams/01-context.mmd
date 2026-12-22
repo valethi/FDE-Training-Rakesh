@@ -1,0 +1,32 @@
+---
+title: 1. System Context
+---
+flowchart LR
+  adjuster(["Claims Adjuster"]):::t_person
+  senior_adj(["Senior Adjuster"]):::t_person
+  ops_mgr(["Claims Operations Manager"]):::t_person
+  sec_officer(["Security & Privacy Officer"]):::t_person
+  developer(["FDE / Developer"]):::t_person
+  ai_clients["AI assistants (Claude Desktop / Claude Code)"]:::t_external_system
+  triage_agents["Commercial-claims-triage agent system"]:::t_external_system
+  mcp["Claims Triage MCP Server"]:::t_system
+  platform_eng(["Platform / DevOps Engineer"]):::t_person
+  pas["Policy Admin System (mock in R1)"]:::t_external_system
+  claims_db["Claims DB – PostgreSQL (mock in R1)"]:::t_external_system
+  doc_store["Document Store (mock in R1)"]:::t_external_system
+  log_sink["Log / Trace Sink"]:::t_external_system
+  adjuster -->|"triage request, confirms routes"| ai_clients
+  senior_adj -->|"triage, eval answer key"| ai_clients
+  ai_clients -->|"tools, resources, prompt [MCP over stdio / Streamable HTTP]"| mcp
+  triage_agents -->|"tool calls [MCP over Streamable HTTP]"| mcp
+  ops_mgr -.->|"queue catalogue, routing rules"| mcp
+  sec_officer -.->|"reviews audit log, threat model"| mcp
+  developer -->|"runs locally [stdio]"| mcp
+  platform_eng -->|"deploys, monitors"| mcp
+  mcp -->|"read policies [REST]"| pas
+  mcp -->|"read claims, write queue + notes [SQL]"| claims_db
+  mcp -->|"read claim PDFs"| doc_store
+  mcp -.->|"logs, traces, audit"| log_sink
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_person fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_system fill:#1168bd,stroke:#0b4884,color:#fff

@@ -1,0 +1,113 @@
+{
+  "title": "Invoice Extraction Service – HLSA (example)",
+  "pages": [
+    {
+      "id": "context",
+      "name": "1. System Context",
+      "kind": "graph",
+      "description": "Who uses the system and which external systems it talks to (C4 level 1)",
+      "nodes": [
+        {"id": "ap_operator", "label": "AP Operator", "type": "person", "row": 0, "col": 0},
+        {"id": "reviewer", "label": "Human Reviewer", "type": "person", "row": 2, "col": 0},
+        {"id": "ies", "label": "Invoice Extraction Service", "type": "system", "row": 1, "col": 1.5},
+        {"id": "claude", "label": "Claude API", "type": "external_system", "row": 0, "col": 3},
+        {"id": "erp", "label": "ERP (future)", "type": "external_system", "row": 2, "col": 3}
+      ],
+      "edges": [
+        {"from": "ap_operator", "to": "ies", "label": "Submits invoices"},
+        {"from": "ies", "to": "claude", "label": "Extract fields", "tech": "HTTPS, tool use"},
+        {"from": "ies", "to": "reviewer", "label": "needs_review items", "kind": "async"},
+        {"from": "ies", "to": "erp", "label": "Validated records", "kind": "async"}
+      ]
+    },
+    {
+      "id": "containers",
+      "name": "2. Container View",
+      "kind": "graph",
+      "groups": [
+        {"id": "svc", "label": "Invoice Extraction Service", "style": "boundary"}
+      ],
+      "nodes": [
+        {"id": "cli", "label": "CLI / FastAPI", "type": "ui", "tech": "Python", "row": 0, "col": 0, "group": "svc"},
+        {"id": "extractor", "label": "Extractor", "type": "service", "tech": "anthropic SDK", "row": 0, "col": 1, "group": "svc"},
+        {"id": "validator", "label": "Validator", "type": "service", "tech": "Pydantic", "row": 0, "col": 2, "group": "svc"},
+        {"id": "router", "label": "Valid?", "type": "decision", "row": 1, "col": 2, "group": "svc"},
+        {"id": "out", "label": "valid output", "type": "datastore", "row": 2, "col": 1, "group": "svc"},
+        {"id": "review", "label": "needs_review", "type": "queue", "row": 2, "col": 3, "group": "svc"},
+        {"id": "llm", "label": "Claude", "type": "ai", "row": 3, "col": 1}
+      ],
+      "edges": [
+        {"from": "cli", "to": "extractor", "label": "invoice file"},
+        {"from": "extractor", "to": "llm", "label": "forced tool call"},
+        {"from": "extractor", "to": "validator", "label": "tool_use.input"},
+        {"from": "validator", "to": "router"},
+        {"from": "router", "to": "out", "label": "yes"},
+        {"from": "router", "to": "review", "label": "no, after 1 retry", "kind": "async"}
+      ]
+    },
+    {
+      "id": "seq-extract",
+      "name": "3. Sequence – Extract with one retry",
+      "kind": "sequence",
+      "participants": [
+        {"id": "App", "label": "Extraction app", "type": "service"},
+        {"id": "Claude", "label": "Claude API", "type": "external_system"},
+        {"id": "Val", "label": "Validator", "type": "service"}
+      ],
+      "messages": [
+        {"from": "App", "to": "Claude", "label": "messages.create(tool_choice=record_invoice)"},
+        {"from": "Claude", "to": "App", "label": "tool_use block", "kind": "return"},
+        {"from": "App", "to": "Val", "label": "validate(input)"},
+        {"from": "Val", "to": "App", "label": "errors", "kind": "return"},
+        {"from": "App", "to": "Claude", "label": "tool_result is_error=true"},
+        {"from": "Claude", "to": "App", "label": "corrected tool_use", "kind": "return"},
+        {"from": "App", "to": "App", "label": "route to valid / needs_review"}
+      ],
+      "fragments": [
+        {"kind": "opt", "label": "validation failed", "start": 4, "end": 5}
+      ],
+      "notes": [
+        {"over": ["App"], "text": "Log tokens + cost", "at": 6}
+      ]
+    },
+    {
+      "id": "data-model",
+      "name": "4. Data Model",
+      "kind": "er",
+      "nodes": [
+        {"id": "Invoice", "row": 0, "col": 0, "attributes": [
+          {"name": "invoice_number", "type": "string", "key": "PK"},
+          {"name": "vendor_name", "type": "string"},
+          {"name": "total", "type": "decimal"}
+        ]},
+        {"id": "LineItem", "row": 0, "col": 2, "attributes": [
+          {"name": "invoice_number", "type": "string", "key": "FK"},
+          {"name": "amount", "type": "decimal"}
+        ]}
+      ],
+      "edges": [
+        {"from": "Invoice", "to": "LineItem", "cardinality": "||--o{", "label": "has"}
+      ]
+    },
+    {
+      "id": "lifecycle",
+      "name": "5. Invoice Lifecycle",
+      "kind": "state",
+      "nodes": [
+        {"id": "s0", "type": "start", "row": 0, "col": 0},
+        {"id": "Received", "type": "state", "row": 0, "col": 1},
+        {"id": "Extracted", "type": "state", "row": 0, "col": 2},
+        {"id": "Valid", "type": "state", "row": 0, "col": 3},
+        {"id": "NeedsReview", "label": "Needs review", "type": "state", "row": 1, "col": 3},
+        {"id": "s1", "type": "end", "row": 0, "col": 4}
+      ],
+      "edges": [
+        {"from": "s0", "to": "Received"},
+        {"from": "Received", "to": "Extracted", "label": "tool call"},
+        {"from": "Extracted", "to": "Valid", "label": "passes"},
+        {"from": "Extracted", "to": "NeedsReview", "label": "fails twice"},
+        {"from": "Valid", "to": "s1"}
+      ]
+    }
+  ]
+}

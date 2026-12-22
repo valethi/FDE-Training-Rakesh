@@ -1,0 +1,28 @@
+# Implements: T-056, SC-39
+# Argo CD manages itself with the same values used to install it, so SSO, RBAC and notifications
+# can only change through a reviewed PR.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: argocd
+  namespace: argocd
+spec:
+  project: platform
+  sources:
+    - repoURL: https://argoproj.github.io/argo-helm
+      chart: argo-cd
+      targetRevision: 10.20.12
+      helm:
+        releaseName: argocd
+        valueFiles:
+          - $values/deploy/argocd/install/values.yaml
+          - $values/deploy/argocd/install/values-test.yaml
+    - repoURL: https://github.com/__GITHUB_REPOSITORY__.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated: {prune: false, selfHeal: true}
+    syncOptions: [ServerSideApply=true]

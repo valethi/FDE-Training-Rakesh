@@ -1,0 +1,14 @@
+# Non-functional thresholds, each traced to the NFR it verifies. Change them only with the NFR.
+thresholds:
+  - metric: health_p95_ms        # probe path must stay fast under load so Kubernetes never restarts healthy pods
+    max: 500
+    source: NFR-12
+  - metric: health_error_rate
+    max: 0.005                   # 99.5% availability target
+    source: NFR-12
+  - metric: extract_p95_ms       # p95 <= 30 s per single-page invoice, excluding retries
+    max: 30000
+    source: NFR-03
+  - metric: extract_error_rate   # 5xx and transport errors; 4xx would be a test bug
+    max: 0.005
+    source: NFR-12

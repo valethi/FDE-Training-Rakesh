@@ -1,0 +1,46 @@
+---
+title: 6. Sequence – Failures and refusals
+---
+sequenceDiagram
+  autonumber
+  participant AI as AI assistant (Claude)
+  participant Auth as API-Key Auth
+  participant Guard as Policy Guard
+  participant Cap as MCP Capability Layer
+  participant Gate as Write Gate
+  participant Adapt as Data Adapters
+  participant Audit as Audit Log
+  opt missing or invalid API key
+  AI->>Auth: tool call without valid API key
+  Auth-->>AI: authentication error, no data
+  end
+  opt claim outside user LOB
+  AI->>Guard: get_claim(Marine claim) by Property user
+  Guard-->>AI: Claim not found (same as non-existent)
+  end
+  opt read-only user calls a write tool
+  AI->>Guard: route_claim by Read-only user
+  Guard-)Audit: refusal logged
+  Guard-->>AI: Refused: role cannot write
+  end
+  opt upstream system timeout
+  AI->>Cap: get_policy
+  Cap->>Adapt: fetch policy
+  Adapt-->>Cap: timeout after 5 s
+  Cap-->>AI: Service unavailable, retry later (no partial write)
+  end
+  opt invalid confirm token
+  Note over AI,Gate: Calls to the Write Gate have already passed Auth and Policy Guard
+  AI->>Gate: route_claim with expired, reused or mismatched token
+  Gate-)Audit: refusal logged
+  Gate-->>AI: Token invalid, request a new preview
+  end
+  opt queue not in catalogue
+  AI->>Gate: route_claim(queue VIP-Express)
+  Gate-->>AI: Unknown queue, lists valid queues, nothing changed
+  end
+  opt prompt injection in claim document
+  AI->>Cap: extract_claim_document (contains injection text)
+  Note over AI,Cap: Any later write still needs a preview and adjuster confirmation
+  Cap-->>AI: fields + untrusted_text, no action taken
+  end

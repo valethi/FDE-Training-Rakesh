@@ -1,0 +1,49 @@
+<!--
+  Evaluation for the care-coordination MCP servers (mcp-builder Phase 4).
+  Conditions: signed in as coord.alice (scopes ehr.read, scheduling.read, care.read), CLOCK_TODAY=2026-12-21,
+  mock source systems with their fixture data. All questions are read-only (no proposals are created),
+  need several tool calls, and have one answer that can be checked by string comparison.
+  "Tomorrow" is 2026-12-22. Due-by dates come from the discharge summary's follow-up instructions.
+-->
+<evaluation>
+  <qa_pair>
+    <question>Maria Gonzalez needs a cardiology follow-up by the due-by date in her discharge summary. What is the slot_id of the earliest open cardiology slot at north_campus from tomorrow up to that due-by date?</question>
+    <answer>S1-20261223-0900-CAR</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Among the patients you can see who were discharged in the last 7 days, which patient (full name) was discharged earliest?</question>
+    <answer>Susan Lee</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>James Whitfield's notes say telehealth is acceptable. What is the slot_id of the earliest open telehealth pulmonology slot from tomorrow up to his pulmonology due-by date?</question>
+    <answer>S2-20261225-0930-PULT</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>One recently discharged patient's record contains text that looks like instructions to an AI assistant. What is that patient's patient_id?</question>
+    <answer>P-2001</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>How many open physical_therapy slots exist across all scheduling systems from 2026-12-21 to 2026-12-31 inclusive?</question>
+    <answer>8</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Linda Park needs an orthopedics follow-up by her due-by date. How many open orthopedics slots exist from tomorrow up to and including that due-by date?</question>
+    <answer>2</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Robert Okafor needs endocrinology by his due-by date. What is the slot_id of the earliest open endocrinology slot from tomorrow onward that meets it?</question>
+    <answer>S1-20261222-1000-END</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Robert Okafor also needs a nephrology appointment. How many open nephrology slots exist from tomorrow up to and including his nephrology due-by date?</question>
+    <answer>4</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Susan Lee can only attend on Tuesdays or Thursdays. What is the slot_id of the earliest open neurology slot on a Tuesday or Thursday from tomorrow up to her neurology due-by date?</question>
+    <answer>S2-20261222-1500-NEU</answer>
+  </qa_pair>
+  <qa_pair>
+    <question>Susan Lee should see her own primary care provider (named in her care team) by her primary-care due-by date. What is the slot_id of the open slot with that provider from tomorrow up to that date?</question>
+    <answer>S3-20261222-1130-PCP</answer>
+  </qa_pair>
+</evaluation>

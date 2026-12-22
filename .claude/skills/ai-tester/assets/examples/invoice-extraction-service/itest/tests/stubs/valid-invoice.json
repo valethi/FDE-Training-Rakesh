@@ -1,0 +1,23 @@
+{
+  "document_type": "invoice",
+  "supplier_name": "Acme Supplies Ltd",
+  "supplier_tax_id": "GB123456789",
+  "supplier_address": "1 Example Street, London",
+  "invoice_number": "INV-1001",
+  "invoice_date": "2026-12-01",
+  "due_date": "2026-12-31",
+  "po_number": "PO-88213",
+  "currency": "EUR",
+  "line_items": [
+    {"description": "Office chairs", "quantity": "4", "unit_price": "150.00", "amount": "600.00", "tax_rate": null},
+    {"description": "Desk lamps", "quantity": "8", "unit_price": "50.00", "amount": "400.00", "tax_rate": null}
+  ],
+  "subtotal": "1000.00",
+  "tax_amount": "205.00",
+  "discount_amount": null,
+  "shipping_amount": null,
+  "total": "1205.00",
+  "payment_terms": "Net 30",
+  "bank_iban": "GB82WEST12345698765432",
+  "field_confidence": null
+}

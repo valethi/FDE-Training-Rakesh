@@ -1,0 +1,28 @@
+# Implements: T-056, SC-39, SC-38
+# Application workloads: charts from this repository only, one namespace per app, no cluster-scoped
+# resources except the Namespace Argo CD creates. Changes here need CODEOWNERS review.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: workloads
+  namespace: argocd
+spec:
+  description: Mono-repo services (apps/*), deployed from deploy/charts and deploy/<env>/apps
+  sourceRepos:
+    - https://github.com/__GITHUB_REPOSITORY__.git
+  destinations: []          # scaffold_delivery.py app adds one namespace per app
+  clusterResourceWhitelist:
+    - {group: "", kind: Namespace}
+  namespaceResourceBlacklist:
+    - {group: "", kind: ResourceQuota}
+    - {group: "", kind: LimitRange}
+    - {group: rbac.authorization.k8s.io, kind: Role}
+    - {group: rbac.authorization.k8s.io, kind: RoleBinding}
+  orphanedResources:
+    warn: true
+  roles:
+    - name: deployer
+      description: Sync workloads (granted per environment in argocd-rbac-cm)
+      policies:
+        - p, proj:workloads:deployer, applications, sync, workloads/*, allow
+        - p, proj:workloads:deployer, applications, get, workloads/*, allow

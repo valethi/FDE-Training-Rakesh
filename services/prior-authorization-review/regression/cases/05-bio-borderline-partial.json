@@ -1,0 +1,67 @@
+{
+  "id": "05-bio-borderline-partial",
+  "description": "Methotrexate trial documented, TB screening missing.",
+  "submission": {
+    "request": {
+      "requested_service": "Adalimumab 40 mg every other week",
+      "payer": "Northwind Health Plan",
+      "patient_ref": "SYN-PAT-0005",
+      "urgency": "standard"
+    },
+    "documents": [
+      {
+        "doc_id": "C05-POL",
+        "kind": "policy",
+        "title": "Northwind Health Plan - Pharmacy Policy NHP-RX-208: Adalimumab for Rheumatoid Arthritis",
+        "effective_date": "2026-01-01",
+        "text": "Northwind Health Plan - Pharmacy Policy NHP-RX-208: Adalimumab for Rheumatoid Arthritis\nEffective 2026-03-01\n\nSection 1. Scope\nThis policy applies to adalimumab and biosimilars for adult rheumatoid arthritis.\n\nSection 3. Coverage criteria\n3.1 The member has had an inadequate response to methotrexate after at least 3 months of therapy at a dose of 15 mg weekly or higher.\n3.2 The member has a negative tuberculosis screening within the past 12 months.\n\nSection 5. Duration\nInitial approval is for 6 months.\n"
+      },
+      {
+        "doc_id": "C05-RHEUM",
+        "kind": "record",
+        "title": "Rheumatology follow-up 2026-12-03",
+        "text": "Methotrexate 20 mg weekly since March 2026 with persistent synovitis in both wrists. Plan: start a biologic."
+      }
+    ]
+  },
+  "expected": {
+    "outcome": "pend",
+    "borderline": true
+  },
+  "script": {
+    "policy": [
+      {
+        "criterion": "Inadequate response to methotrexate after at least 3 months at 15 mg weekly or more",
+        "quotes": [
+          {
+            "text": "inadequate response to methotrexate after at least 3 months of therapy at a dose of 15 mg weekly or higher",
+            "location": "3.1"
+          }
+        ]
+      },
+      {
+        "criterion": "Negative tuberculosis screening within 12 months",
+        "quotes": [
+          {
+            "text": "negative tuberculosis screening within the past 12 months",
+            "location": "3.2"
+          }
+        ]
+      }
+    ],
+    "records": {
+      "C05-RHEUM": [
+        {
+          "criterion_id": "C1",
+          "stance": "supports",
+          "text": "Methotrexate 20 mg weekly since March 2026 with persistent synovitis in both wrists.",
+          "location": "assessment"
+        }
+      ]
+    },
+    "decision": {
+      "C1": "met",
+      "C2": "insufficient"
+    }
+  }
+}

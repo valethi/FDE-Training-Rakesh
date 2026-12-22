@@ -1,0 +1,9 @@
+# Everything Argo CD manages in the dev cluster. The root Application (bootstrap/dev.yaml) points here.
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - ../../projects/workloads.yaml
+  - ../../projects/platform.yaml
+  - workloads.yaml
+  - addons.yaml
+  - argocd.yaml

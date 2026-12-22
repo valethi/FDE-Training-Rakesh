@@ -1,0 +1,24 @@
+---
+title: 1. System Context
+---
+flowchart LR
+  intake(["PA Intake Coordinator"]):::t_person
+  clinician(["Clinician Reviewer"]):::t_person
+  auditor(["Compliance / Audit Officer"]):::t_person
+  owner(["Prompt Owner"]):::t_person
+  approver(["Prompt Approver"]):::t_person
+  pa["PA Review Service"]:::t_system
+  claude["Claude Messages API (claude-sonnet-5-5, BAA for PHI)"]:::t_external_system
+  git["Git + CI (prompt registry)"]:::t_external_system
+  ui["Clinician UI (future, not in R1)"]:::t_external_system
+  intake -->|"submit case: request, policy, records"| pa
+  clinician -->|"review, sign off, case thread"| pa
+  auditor -->|"audit trail per case"| pa
+  owner -->|"prompt PR + evals"| git
+  approver -->|"approve release (not the author)"| git
+  pa -->|"subagent + decision calls [HTTPS, Anthropic SDK]"| claude
+  git -.->|"registry: stable / candidate versions"| pa
+  ui -.->|"HTTP API (future)"| pa
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_person fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_system fill:#1168bd,stroke:#0b4884,color:#fff

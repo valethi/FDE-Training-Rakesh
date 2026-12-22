@@ -1,0 +1,22 @@
+---
+title: 1. System Context
+---
+flowchart LR
+  operator(["AP / Finance Operator"]):::t_person
+  reviewer(["Human Reviewer"]):::t_person
+  cost_owner(["Finance / Cost Owner"]):::t_person
+  developer(["Developer / FDE"]):::t_person
+  integrator["Integrating system (HTTP client)"]:::t_external_system
+  ies["Invoice Extraction Service"]:::t_system
+  claude["Claude Messages API (claude-sonnet-5-5)"]:::t_external_system
+  erp["ERP / payment workflow (out of scope)"]:::t_external_system
+  operator -->|"runs a folder of invoices [CLI]"| ies
+  ies -.->|"needs_review records"| reviewer
+  ies -.->|"cost summary"| cost_owner
+  developer -->|"configures model, prices, TOL"| ies
+  integrator -->|"POST one invoice [HTTP (stretch)]"| ies
+  ies -->|"extract via record_invoice tool [HTTPS, Anthropic SDK]"| claude
+  ies -.->|"validated records (future)"| erp
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_person fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_system fill:#1168bd,stroke:#0b4884,color:#fff

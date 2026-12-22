@@ -1,0 +1,19 @@
+services:
+  pa-review:
+    build: .
+    image: prior-authorization-review:0.1.0
+    container_name: pa-review
+    ports:
+      - "127.0.0.1:8090:8090"   # localhost only
+    env_file: .env              # ANTHROPIC_API_KEY (see .env.example)
+    volumes:
+      - pa-data:/data           # SQLite: cases, documents, append-only audit (synthetic data only in R1)
+      - ./prompts:/app/prompts:ro   # prompt registry from the repository, read-only
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+
+volumes:
+  pa-data:

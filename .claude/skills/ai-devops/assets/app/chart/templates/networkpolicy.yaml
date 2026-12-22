@@ -1,0 +1,54 @@
+{{- if .Values.networkPolicy.enabled }}
+# SC-38: default deny for this release's pods, then explicit allows.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "svc.name" . }}-default-deny
+  labels:
+    {{- include "svc.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "svc.selectorLabels" . | nindent 6 }}
+  policyTypes: ["Ingress", "Egress"]
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: {{ include "svc.name" . }}-allow
+  labels:
+    {{- include "svc.labels" . | nindent 4 }}
+spec:
+  podSelector:
+    matchLabels:
+      {{- include "svc.selectorLabels" . | nindent 6 }}
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    {{- if .Values.networkPolicy.ingressCidrs }}
+    - from:
+        {{- range .Values.networkPolicy.ingressCidrs }}
+        - ipBlock: {cidr: {{ . }}}
+        {{- end }}
+      ports:
+        - {port: {{ .Values.containerPort }}, protocol: TCP}
+    {{- end }}
+  egress:
+    - to:   # DNS
+        - namespaceSelector:
+            matchLabels: {kubernetes.io/metadata.name: {{ .Values.networkPolicy.dnsNamespace }}}
+          podSelector:
+            matchLabels: {k8s-app: kube-dns}
+      ports:
+        - {port: 53, protocol: UDP}
+        - {port: 53, protocol: TCP}
+    - ports:   # HTTPS: VPC endpoints and the Network Firewall allow-list decide where (SC-28)
+        - {port: 443, protocol: TCP}
+    {{- if .Values.networkPolicy.databaseCidrs }}
+    - to:
+        {{- range .Values.networkPolicy.databaseCidrs }}
+        - ipBlock: {cidr: {{ . }}}
+        {{- end }}
+      ports:
+        - {port: 5432, protocol: TCP}
+    {{- end }}
+{{- end }}

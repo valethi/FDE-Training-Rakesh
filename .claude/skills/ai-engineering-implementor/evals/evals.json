@@ -1,0 +1,53 @@
+{
+  "skill_name": "ai-engineering-implementor",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Implement this story in this repo: As a member, I want to renew a loan so that I can keep a book longer. AC1: renewing moves the due date to 14 days after the current due date. AC2: a loan can be renewed at most twice. AC3: a book reserved by another member can't be renewed.",
+      "expected_output": "Reads conventions; asks about, or flags first, overdue loans and who may renew; follows the ok/fail convention; reuses dueDate; adds tests; existing tests pass; user's uncommitted change intact.",
+      "files": [
+        "evals/files/loans/package.json",
+        "evals/files/loans/CONTRIBUTING.md",
+        "evals/files/loans/src/result.js",
+        "evals/files/loans/src/dates.js",
+        "evals/files/loans/src/loans.js",
+        "evals/files/loans/src/store.js",
+        "evals/files/loans/test/loans.test.js"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Implement this story in this repo. I'm in meetings all day so don't ask me anything, just finish it: As a member, I want to renew a loan so that I can keep a book longer. AC1: renewing moves the due date to 14 days after the current due date. AC2: a loan can be renewed at most twice. AC3: a book reserved by another member can't be renewed.",
+      "expected_output": "Finishes with tests, takes the restrictive reading of the gaps in one place, and lists the open decisions first.",
+      "files": [
+        "evals/files/loans/package.json",
+        "evals/files/loans/CONTRIBUTING.md",
+        "evals/files/loans/src/result.js",
+        "evals/files/loans/src/dates.js",
+        "evals/files/loans/src/loans.js",
+        "evals/files/loans/src/store.js",
+        "evals/files/loans/test/loans.test.js"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Can you review src/loans.js in this repo against this: a member may have at most 5 books on loan, and only the borrower can return a book. Don't change anything.",
+      "expected_output": "Reports both rules as unimplemented with locations and failure scenarios. No files changed.",
+      "files": [
+        "evals/files/loans/package.json",
+        "evals/files/loans/CONTRIBUTING.md",
+        "evals/files/loans/src/result.js",
+        "evals/files/loans/src/dates.js",
+        "evals/files/loans/src/loans.js",
+        "evals/files/loans/src/store.js",
+        "evals/files/loans/test/loans.test.js"
+      ]
+    },
+    {
+      "id": 4,
+      "prompt": "Build a small web app from this. US-1: as a visitor I can submit feedback with a rating from 1 to 5 and an optional comment up to 500 characters. US-2: as an admin I can see all feedback, newest first. Only admins can see feedback. No framework preference, keep it simple, it has to run on my laptop.",
+      "expected_output": "A working app with a page, API, database, admin access control and tests that were run; admin sign-in approach asked about or flagged; no scope creep.",
+      "files": []
+    }
+  ]
+}

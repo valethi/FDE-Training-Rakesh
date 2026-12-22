@@ -1,0 +1,60 @@
+{
+  "id": "03-bio-clear-pend",
+  "description": "Records say nothing about either criterion.",
+  "submission": {
+    "request": {
+      "requested_service": "Adalimumab 40 mg every other week",
+      "payer": "Northwind Health Plan",
+      "patient_ref": "SYN-PAT-0003",
+      "urgency": "standard"
+    },
+    "documents": [
+      {
+        "doc_id": "C03-POL",
+        "kind": "policy",
+        "title": "Northwind Health Plan - Pharmacy Policy NHP-RX-208: Adalimumab for Rheumatoid Arthritis",
+        "effective_date": "2026-01-01",
+        "text": "Northwind Health Plan - Pharmacy Policy NHP-RX-208: Adalimumab for Rheumatoid Arthritis\nEffective 2026-03-01\n\nSection 1. Scope\nThis policy applies to adalimumab and biosimilars for adult rheumatoid arthritis.\n\nSection 3. Coverage criteria\n3.1 The member has had an inadequate response to methotrexate after at least 3 months of therapy at a dose of 15 mg weekly or higher.\n3.2 The member has a negative tuberculosis screening within the past 12 months.\n\nSection 5. Duration\nInitial approval is for 6 months.\n"
+      },
+      {
+        "doc_id": "C03-RHEUM",
+        "kind": "record",
+        "title": "Rheumatology consult 2026-12-01",
+        "text": "Patient reports morning stiffness of the hands for 6 months. Swelling of MCP joints noted."
+      }
+    ]
+  },
+  "expected": {
+    "outcome": "pend",
+    "borderline": false
+  },
+  "script": {
+    "policy": [
+      {
+        "criterion": "Inadequate response to methotrexate after at least 3 months at 15 mg weekly or more",
+        "quotes": [
+          {
+            "text": "inadequate response to methotrexate after at least 3 months of therapy at a dose of 15 mg weekly or higher",
+            "location": "3.1"
+          }
+        ]
+      },
+      {
+        "criterion": "Negative tuberculosis screening within 12 months",
+        "quotes": [
+          {
+            "text": "negative tuberculosis screening within the past 12 months",
+            "location": "3.2"
+          }
+        ]
+      }
+    ],
+    "records": {
+      "C03-RHEUM": []
+    },
+    "decision": {
+      "C1": "insufficient",
+      "C2": "insufficient"
+    }
+  }
+}

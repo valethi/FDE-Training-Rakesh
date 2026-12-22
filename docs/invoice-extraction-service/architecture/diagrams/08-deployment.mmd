@@ -1,0 +1,20 @@
+---
+title: 8. Deployment View
+---
+flowchart LR
+  claude["Claude Messages API (claude-sonnet-5-5)"]:::t_external_system
+  subgraph ws["Developer / operator workstation"]
+    subgraph docker["Docker (local)"]
+      api_ctr["Container: FastAPI + uvicorn (port 8080, localhost only)<br/>[python:3.12-slim]"]:::t_service
+      vol[("Volume: out/")]:::t_datastore
+    end
+    cli_proc["CLI process (venv)<br/>[Python 3.12]"]:::t_service
+    files[("Input folder + out/<run-id>/ JSONL")]:::t_datastore
+  end
+  cli_proc -->|"read / write"| files
+  api_ctr -->|"write JSONL"| vol
+  cli_proc -->|"HTTPS [ANTHROPIC_API_KEY from env]"| claude
+  api_ctr -->|"HTTPS [ANTHROPIC_API_KEY from env file]"| claude
+  classDef t_datastore fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_service fill:#dae8fc,stroke:#6c8ebf,color:#000

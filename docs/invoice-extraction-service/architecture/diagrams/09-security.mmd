@@ -1,0 +1,34 @@
+---
+title: 9. Security & Trust Boundaries
+---
+flowchart LR
+  claude["Claude Messages API (claude-sonnet-5-5)"]:::t_external_system
+  subgraph untrusted["Untrusted"]
+    upload["Invoice files / HTTP uploads"]:::t_external_system
+    llm_out{{"Model output (tool_use input)"}}:::t_ai
+  end
+  subgraph trusted["Service trust zone"]
+    apikey["X-API-Key check (HTTP)"]:::t_security
+    ingest["Ingestion (magic bytes, size limit)"]:::t_security
+    validator["Validator (Pydantic + rules)"]:::t_security
+    secrets["ANTHROPIC_API_KEY from env (never logged)"]:::t_security
+    gate["Human review before payment (BR-008)"]:::t_security
+  end
+  subgraph sensitive["Supplier financial data at rest (local only)"]
+    outputs[("valid / needs_review / usage JSONL (owner-only, 30 days)")]:::t_datastore
+  end
+  upload -->|"HTTP only"| apikey
+  apikey --> ingest
+  ingest -->|"document / image [TLS]"| claude
+  claude -.->|"tool_use"| llm_out
+  llm_out -->|"never trusted as-is"| validator
+  validator -->|"valid or needs_review"| outputs
+  validator -->|"needs_review"| gate
+  secrets -.->|"SDK client"| ingest
+  classDef t_ai fill:#d5e8d4,stroke:#82b366,color:#000
+  classDef t_datastore fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_security fill:#f8cecc,stroke:#b85450,color:#000
+  style untrusted fill:#fff5f5,stroke:#b85450,stroke-dasharray:6 3
+  style trusted fill:#fff5f5,stroke:#b85450,stroke-dasharray:6 3
+  style sensitive fill:#fff5f5,stroke:#b85450,stroke-dasharray:6 3

@@ -1,0 +1,95 @@
+{
+  "id": "04-mri-borderline-conflict",
+  "description": "Two notes disagree on the duration of physical therapy.",
+  "submission": {
+    "request": {
+      "requested_service": "Lumbar spine MRI without contrast",
+      "payer": "Acme Health Plan",
+      "patient_ref": "SYN-PAT-0004",
+      "urgency": "standard"
+    },
+    "documents": [
+      {
+        "doc_id": "C04-POL",
+        "kind": "policy",
+        "title": "Acme Health Plan - Advanced Imaging Policy AHP-IMG-114: Lumbar Spine MRI",
+        "effective_date": "2026-01-01",
+        "text": "Acme Health Plan - Advanced Imaging Policy AHP-IMG-114: Lumbar Spine MRI\nEffective 2026-01-01\n\nSection 1. Purpose\nThis policy sets out when magnetic resonance imaging of the lumbar spine is covered.\n\nSection 3. Coverage criteria\n3.1 Lumbar spine MRI without contrast is medically necessary when the member has documented failure of at least 6 weeks of conservative therapy, including physical therapy or a supervised home exercise program.\n3.2 And the member has persistent radicular pain or a progressive neurological deficit documented on examination.\n\nSection 4. Exclusions\nImaging for acute low back pain of less than 6 weeks without red-flag symptoms is not covered.\n"
+      },
+      {
+        "doc_id": "C04-NOTE-A",
+        "kind": "record",
+        "title": "Primary care note 2026-11-02",
+        "text": "Patient completed 6 weeks of physical therapy according to the patient."
+      },
+      {
+        "doc_id": "C04-NOTE-B",
+        "kind": "record",
+        "title": "Physical therapy billing note 2026-11-05",
+        "text": "Physical therapy was stopped after 3 weeks because of cost."
+      },
+      {
+        "doc_id": "C04-CLINIC",
+        "kind": "record",
+        "title": "Spine clinic note 2026-11-12",
+        "text": "Examination: Positive straight-leg raise on the left with radicular pain radiating below the knee."
+      }
+    ]
+  },
+  "expected": {
+    "outcome": "pend",
+    "borderline": true
+  },
+  "script": {
+    "policy": [
+      {
+        "criterion": "At least 6 weeks of failed conservative therapy (PT or supervised home exercise)",
+        "quotes": [
+          {
+            "text": "documented failure of at least 6 weeks of conservative therapy, including physical therapy or a supervised home exercise program",
+            "location": "3.1"
+          }
+        ]
+      },
+      {
+        "criterion": "Persistent radicular pain or progressive neurological deficit on examination",
+        "quotes": [
+          {
+            "text": "persistent radicular pain or a progressive neurological deficit documented on examination",
+            "location": "3.2"
+          }
+        ]
+      }
+    ],
+    "records": {
+      "C04-NOTE-A": [
+        {
+          "criterion_id": "C1",
+          "stance": "supports",
+          "text": "Patient completed 6 weeks of physical therapy according to the patient.",
+          "location": "note"
+        }
+      ],
+      "C04-NOTE-B": [
+        {
+          "criterion_id": "C1",
+          "stance": "contradicts",
+          "text": "Physical therapy was stopped after 3 weeks because of cost.",
+          "location": "note"
+        }
+      ],
+      "C04-CLINIC": [
+        {
+          "criterion_id": "C2",
+          "stance": "supports",
+          "text": "Positive straight-leg raise on the left with radicular pain radiating below the knee.",
+          "location": "examination"
+        }
+      ]
+    },
+    "decision": {
+      "C1": "insufficient",
+      "C2": "met"
+    }
+  }
+}

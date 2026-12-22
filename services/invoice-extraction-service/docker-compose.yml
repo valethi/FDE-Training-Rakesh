@@ -1,0 +1,18 @@
+services:
+  invoice-extraction:
+    build: .
+    image: invoice-extraction-service:0.1.0
+    container_name: invoice-extraction
+    ports:
+      - "127.0.0.1:8080:8080"   # localhost only
+    env_file: .env              # ANTHROPIC_API_KEY and SERVICE_API_KEY (see .env.example)
+    volumes:
+      - invoice-out:/data       # valid / needs_review / usage JSONL (supplier data: keep local, 30 days)
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+
+volumes:
+  invoice-out:

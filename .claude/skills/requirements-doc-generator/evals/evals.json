@@ -1,0 +1,72 @@
+{
+  "skill_name": "requirements-doc-generator",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "can you turn the HR meeting notes in evals/files/leave-mgmt-notes.txt into a proper requirements doc for the leave management portal? dev team starts estimating next week",
+      "expected_output": "A Markdown requirements doc saved to a file, with FR/NFR IDs, Given/When/Then acceptance criteria, leave balance business rules, payroll integration, open questions for half-day leave and payroll API, and source citations to the notes file.",
+      "files": [
+        "evals/files/leave-mgmt-notes.txt"
+      ],
+      "expectations": [
+        "Requirements document saved as a Markdown (.md) file in outputs",
+        "Functional requirements use stable FR-### IDs",
+        "Non-functional requirements use NFR-### IDs and cover performance, security, availability and accessibility",
+        "Acceptance criteria are written in Given/When/Then form",
+        "Every functional requirement row cites a source",
+        "Open questions are listed with Q-### IDs",
+        "Assumed (non-source) items are explicitly labelled as inferred or listed as assumptions with IDs",
+        "Document includes a traceability matrix",
+        "Escalation to the manager's manager after 3 working days is captured as a requirement",
+        "Medical certificate upload for sick leave longer than 2 days is captured",
+        "Earned leave accrual (1.5/month) and 30-day carry-forward cap are captured as business rules",
+        "Half-day leave is raised as an open question",
+        "Payroll integration method (CSV vs API) is raised as an open question"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "Spec this out: we need a 'save for later' feature in our e-commerce cart so logged-in shoppers can move items out of the cart and back in later. Saved items should survive across devices and show price changes since they were saved.",
+      "expected_output": "A requirements document built from the prompt text only, with inferred items labelled, measurable NFRs, and open questions on guest users, stock-outs and limits.",
+      "files": [],
+      "expectations": [
+        "Requirements document saved as a Markdown (.md) file in outputs",
+        "Functional requirements use stable FR-### IDs",
+        "Non-functional requirements use NFR-### IDs and cover performance, security, availability and accessibility",
+        "Acceptance criteria are written in Given/When/Then form",
+        "Every functional requirement row cites a source",
+        "Open questions are listed with Q-### IDs",
+        "Assumed (non-source) items are explicitly labelled as inferred or listed as assumptions with IDs",
+        "Document includes a traceability matrix",
+        "Behaviour for guest (not logged-in) shoppers is addressed as out of scope or an open question",
+        "Behaviour for saved items that go out of stock or are discontinued is addressed",
+        "Price change since save is a functional requirement with an acceptance criterion",
+        "Cross-device persistence is a functional requirement"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Write the requirements document for our loyalty program using everything in the folder evals/files/loyalty/",
+      "expected_output": "One merged requirements doc from both files, citing each file, with the points-expiry contradiction between Marketing and Finance surfaced as an open question, tiers as business rules, and the finance report covered.",
+      "files": [
+        "evals/files/loyalty/idea.md",
+        "evals/files/loyalty/marketing-input.md"
+      ],
+      "expectations": [
+        "Requirements document saved as a Markdown (.md) file in outputs",
+        "Functional requirements use stable FR-### IDs",
+        "Non-functional requirements use NFR-### IDs and cover performance, security, availability and accessibility",
+        "Acceptance criteria are written in Given/When/Then form",
+        "Every functional requirement row cites a source",
+        "Open questions are listed with Q-### IDs",
+        "Assumed (non-source) items are explicitly labelled as inferred or listed as assumptions with IDs",
+        "Document includes a traceability matrix",
+        "Both source files (idea.md and marketing-input.md) are cited",
+        "The Gold-member points-expiry conflict between Marketing and Finance is raised as an open question",
+        "Gold tier threshold (5000 points/year) and 1.5x multiplier are captured as business rules",
+        "Monthly finance report of points issued vs redeemed is captured",
+        "Earn rate of 1 point per Rs 10 is captured"
+      ]
+    }
+  ]
+}

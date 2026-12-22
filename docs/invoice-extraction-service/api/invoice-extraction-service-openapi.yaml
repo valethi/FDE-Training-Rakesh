@@ -1,0 +1,283 @@
+openapi: 3.1.0
+info:
+  title: Invoice Extraction Service API
+  version: 0.1.0
+  summary: Extract and validate one supplier invoice per request (FR-030, stretch goal).
+  description: |
+    HTTP interface of the Invoice Extraction Service (`services/invoice-extraction-service`). It implements
+    `invoice-extraction-service-requirements.md` v0.2 (FR-030) and `architecture/invoice-extraction-service-hlsa.md` v0.1.
+    The same pipeline also runs from the CLI (`invoice-extract run <folder>`), which is not an HTTP API.
+
+    One request carries one invoice file. The service sends it to Claude (`claude-sonnet-5-5` by default),
+    validates the extracted fields against the `Invoice` schema and business rules (BR-001 – BR-009), retries
+    once with the errors, and returns either the validated invoice or a needs-review record. Both are
+    **business outcomes of a successful request (HTTP 200)**, distinguished by `status`.
+
+    ## Authentication
+    Send the service key in the `X-API-Key` header (AD-005, proposed). The key comes from the `SERVICE_API_KEY`
+    environment variable of the service. 401 means missing or wrong key. `GET /health` is public.
+
+    ## Errors
+    RFC 9457 problem details (`application/problem+json`) with a machine-readable `code`:
+    `missing_api_key`, `invalid_api_key`, `missing_file`, `unsupported_input`, `payload_too_large`, `internal_error`.
+    Extraction failures (validation, model refusal, Claude API errors after SDK retries) are **not** HTTP errors:
+    they are 200 responses with `status: needs_review` and a `reason` (FR-023 – FR-025).
+
+    ## Limits
+    - One file per request; PDF, PNG or JPEG detected by content (magic bytes), at most 10 MiB (proposed).
+    - At most 2 Claude calls per invoice (one retry, BR-007). p95 ≤ 30 s per invoice including the retry (NFR-001).
+    - `max_tokens` 16000 per call (NFR-002).
+
+    ## Versioning
+    Major version in the path (`/v1`). Additive fields don't change the version.
+
+    ## Open questions
+    - Whether an API key is sufficient outside localhost (AQ-001).
+    - A batch endpoint (FR-032, Batches API) is deferred and not specified.
+servers:
+  - url: http://localhost:{port}
+    description: Local Docker container (published on 127.0.0.1 only)
+    variables:
+      port:
+        default: '8080'
+        description: Host port mapped to the container.
+security:
+  - ApiKeyAuth: []
+tags:
+  - name: Invoices
+    description: Extract and validate one invoice.
+  - name: Operations
+    description: Liveness.
+paths:
+  /v1/invoices/extract:
+    post:
+      operationId: extractInvoice
+      summary: Extract and validate one invoice
+      description: |
+        Runs the extraction pipeline on the uploaded file: Claude extraction through the `record_invoice` tool,
+        Pydantic and business-rule validation, at most one retry with the errors fed back, then routing.
+        The result is also appended to the service's `valid.jsonl` or `needs_review.jsonl`, and every Claude call
+        to `usage.jsonl` (FR-022 – FR-026).
+      tags: [Invoices]
+      x-requirements: [FR-030, FR-001, FR-002, FR-003, FR-005, FR-009, FR-012, FR-020, FR-022, FR-023, FR-024, FR-025, FR-026, FR-027, US-006, INT-003]
+      x-components: [HTTP API, Ingestion, Extractor, Claude client, Validator, Usage & cost meter]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [file]
+              properties:
+                file:
+                  type: string
+                  contentMediaType: application/octet-stream
+                  description: The invoice file (PDF, PNG or JPEG), at most 10 MiB.
+            encoding:
+              file:
+                contentType: application/pdf, image/png, image/jpeg
+      responses:
+        '200':
+          description: The request succeeded. `status` says whether the invoice is valid or needs human review.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ExtractionResponse'
+              examples:
+                valid:
+                  summary: Valid invoice (first attempt)
+                  value:
+                    status: valid
+                    source_file: INV-1001.pdf
+                    attempts: 1
+                    invoice:
+                      vendor_name: Northwind Office Supplies
+                      invoice_number: INV-1001
+                      invoice_date: '2026-11-03'
+                      po_number: PO-45120
+                      currency: USD
+                      subtotal: '450.00'
+                      tax: '36.00'
+                      total: '486.00'
+                      line_items:
+                        - {description: A4 paper (box of 5 reams), quantity: '10', unit_price: '25.00', amount: '250.00'}
+                        - {description: Toner cartridge, quantity: '2', unit_price: '100.00', amount: '200.00'}
+                    usage: {model: claude-sonnet-5-5, input_tokens: 2210, output_tokens: 412, cache_read_input_tokens: 980, cache_creation_input_tokens: 0, cost: '0.008630'}
+                needsReview:
+                  summary: Faulty total, failed twice (AC-015.1)
+                  value:
+                    status: needs_review
+                    source_file: INV-1009-bad-total.pdf
+                    reason: validation_failed
+                    attempts: 2
+                    errors:
+                      - {attempt: 1, messages: ['subtotal + tax does not equal total (300.00 + 24.00 != 350.00)']}
+                      - {attempt: 2, messages: ['subtotal + tax does not equal total (300.00 + 24.00 != 350.00)']}
+                    request_id: req_011CXa1b2c3d4e5f6
+                    raw_response: {vendor_name: Contoso Catering, invoice_number: INV-1009, total: 350.0, subtotal: 300.0, tax: 24.0}
+                    usage: {model: claude-sonnet-5-5, input_tokens: 4630, output_tokens: 850, cache_read_input_tokens: 980, cache_creation_input_tokens: 0, cost: '0.017858'}
+        '400':
+          $ref: '#/components/responses/MissingFile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '413':
+          $ref: '#/components/responses/PayloadTooLarge'
+        '415':
+          $ref: '#/components/responses/UnsupportedInput'
+        '500':
+          $ref: '#/components/responses/InternalError'
+  /health:
+    get:
+      operationId: getHealth
+      summary: Liveness check
+      description: Public. Reports the configured model; makes no Claude call.
+      tags: [Operations]
+      x-requirements: [NFR-005]
+      x-components: [HTTP API]
+      security: []
+      responses:
+        '200':
+          description: The service is running.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [status, model]
+                properties:
+                  status: {type: string, const: ok}
+                  model: {type: string}
+              example: {status: ok, model: claude-sonnet-5-5}
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    ApiKeyAuth:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: Service key from the `SERVICE_API_KEY` environment variable (proposed, AD-005). Never put it in the URL.
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 problem details with a machine-readable `code`.
+      required: [type, title, status, code]
+      properties:
+        type: {type: string, format: uri-reference, default: about:blank}
+        title: {type: string}
+        status: {type: integer, minimum: 400, maximum: 599}
+        code: {type: string, enum: [missing_api_key, invalid_api_key, missing_file, unsupported_input, payload_too_large, internal_error]}
+        detail: {type: string}
+    Money:
+      type: string
+      pattern: '^-?\d+(\.\d{1,4})?$'
+      description: Decimal amount as a string (exact arithmetic).
+    LineItem:
+      type: object
+      x-data-entity: LineItem
+      additionalProperties: false
+      required: [description, quantity, unit_price, amount]
+      properties:
+        description: {type: [string, 'null']}
+        quantity: {oneOf: [{$ref: '#/components/schemas/Money'}, {type: 'null'}]}
+        unit_price: {oneOf: [{$ref: '#/components/schemas/Money'}, {type: 'null'}]}
+        amount: {$ref: '#/components/schemas/Money'}
+    Invoice:
+      type: object
+      x-data-entity: Invoice
+      description: Validated invoice (FR-012 – FR-019a). Dates ISO 8601, currency ISO 4217.
+      additionalProperties: false
+      required: [vendor_name, invoice_number, invoice_date, po_number, currency, subtotal, tax, total, line_items]
+      properties:
+        vendor_name: {type: string, minLength: 1}
+        invoice_number: {type: string, minLength: 1}
+        invoice_date: {type: [string, 'null'], format: date}
+        po_number: {type: string, minLength: 1, description: Required for a valid invoice (BR-004).}
+        currency: {type: string, pattern: '^[A-Z]{3}$'}
+        subtotal: {$ref: '#/components/schemas/Money'}
+        tax: {oneOf: [{$ref: '#/components/schemas/Money'}, {type: 'null'}]}
+        total: {$ref: '#/components/schemas/Money'}
+        line_items: {type: array, items: {$ref: '#/components/schemas/LineItem'}}
+    Usage:
+      type: object
+      x-data-entity: UsageLog
+      description: Summed over all attempts for this invoice (FR-027).
+      required: [model, input_tokens, output_tokens, cache_read_input_tokens, cache_creation_input_tokens, cost]
+      properties:
+        model: {type: string}
+        input_tokens: {type: integer, minimum: 0}
+        output_tokens: {type: integer, minimum: 0}
+        cache_read_input_tokens: {type: integer, minimum: 0}
+        cache_creation_input_tokens: {type: integer, minimum: 0}
+        cost: {type: string, description: Cost in USD as a decimal string.}
+    AttemptErrors:
+      type: object
+      required: [attempt, messages]
+      properties:
+        attempt: {type: integer, minimum: 1, maximum: 2}
+        messages: {type: array, items: {type: string}}
+    ValidResult:
+      type: object
+      required: [status, source_file, attempts, invoice, usage]
+      properties:
+        status: {type: string, const: valid}
+        source_file: {type: string}
+        attempts: {type: integer, minimum: 1, maximum: 2}
+        invoice: {$ref: '#/components/schemas/Invoice'}
+        usage: {$ref: '#/components/schemas/Usage'}
+    NeedsReviewResult:
+      type: object
+      x-data-entity: NeedsReviewRecord
+      required: [status, source_file, reason, attempts, errors, usage]
+      properties:
+        status: {type: string, const: needs_review}
+        source_file: {type: string}
+        reason: {type: string, enum: [validation_failed, api_error, refusal], description: '`unsupported_input` is returned as HTTP 415 instead.'}
+        attempts: {type: integer, minimum: 0, maximum: 2}
+        errors: {type: array, items: {$ref: '#/components/schemas/AttemptErrors'}}
+        request_id: {type: [string, 'null']}
+        raw_response: {description: The last tool_use input or text the model returned, for the reviewer.}
+        usage: {$ref: '#/components/schemas/Usage'}
+    ExtractionResponse:
+      oneOf:
+        - $ref: '#/components/schemas/ValidResult'
+        - $ref: '#/components/schemas/NeedsReviewResult'
+      discriminator:
+        propertyName: status
+        mapping:
+          valid: '#/components/schemas/ValidResult'
+          needs_review: '#/components/schemas/NeedsReviewResult'
+  responses:
+    MissingFile:
+      description: No `file` part in the request.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: about:blank, title: Bad Request, status: 400, code: missing_file, detail: Send the invoice as a multipart form field named "file".}
+    Unauthorized:
+      description: Missing or wrong `X-API-Key`.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: about:blank, title: Unauthorized, status: 401, code: missing_api_key, detail: Send the service key in the X-API-Key header.}
+    PayloadTooLarge:
+      description: File larger than 10 MiB.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: about:blank, title: Content Too Large, status: 413, code: payload_too_large, detail: The file exceeds 10485760 bytes.}
+    UnsupportedInput:
+      description: Not a PDF, PNG or JPEG, or unreadable (FR-005, AC-030.1). No Claude call is made.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: about:blank, title: Unsupported Media Type, status: 415, code: unsupported_input, detail: 'notes.txt is not a PDF, PNG or JPEG invoice.'}
+    InternalError:
+      description: Unexpected error. No stack trace.
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: about:blank, title: Internal Server Error, status: 500, code: internal_error, detail: Unexpected error.}
+x-source-documents:
+  requirements: ../invoice-extraction-service-requirements.md (v0.2, 2026-12-21)
+  hlsa: ../architecture/invoice-extraction-service-hlsa.md (v0.1, 2026-12-21)

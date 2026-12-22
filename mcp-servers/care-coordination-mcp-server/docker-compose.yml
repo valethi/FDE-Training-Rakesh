@@ -1,0 +1,24 @@
+services:
+  care-coordination-mcp:
+    build: .
+    image: care-coordination-mcp-server:0.1.0
+    container_name: care-coordination-mcp
+    ports:                      # published on localhost only
+      - "127.0.0.1:3101:3101"   # EHR
+      - "127.0.0.1:3102:3102"   # Scheduling
+      - "127.0.0.1:3103:3103"   # Care Actions (+ /approvals)
+    env_file: .env              # must define AUTH_DEV_HS256_SECRET (see .env.docker.example)
+    environment:
+      CLOCK_TODAY: ${CLOCK_TODAY:-}
+      APPROVAL_ALLOW_SELF: ${APPROVAL_ALLOW_SELF:-false}
+      RATE_LIMIT_PER_MINUTE: ${RATE_LIMIT_PER_MINUTE:-60}
+    volumes:
+      - care-audit:/data        # hash-chained audit JSONL per server
+    read_only: true
+    tmpfs: [/tmp]
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    restart: unless-stopped
+
+volumes:
+  care-audit:

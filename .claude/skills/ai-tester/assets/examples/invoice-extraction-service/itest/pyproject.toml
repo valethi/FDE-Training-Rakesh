@@ -1,0 +1,14 @@
+[project]
+name = "invoice-extraction-service-itest"
+version = "0.1.0"
+description = "Integration tests for invoice-extraction-service: real HTTP to a WireMock Claude stub and LocalStack, via Testcontainers"
+requires-python = ">=3.12"
+dependencies = ["common-testkit", "invoice-extraction-service", "common-storage", "httpx>=0.28", "pypdf>=5.1", "testcontainers>=4.8"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+common-testkit = { workspace = true }
+invoice-extraction-service = { workspace = true }
+common-storage = { workspace = true }

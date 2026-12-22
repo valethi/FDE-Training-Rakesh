@@ -1,0 +1,42 @@
+---
+title: 2. Container View
+---
+flowchart LR
+  users(["Intake / Clinician / Auditor (API keys with roles)"]):::t_person
+  claude{{"Claude Messages API (claude-sonnet-5-5, BAA for PHI)"}}:::t_ai
+  git["Git + CI (prompt registry)"]:::t_external_system
+  subgraph svc["PA Review Service (Python)"]
+    api["HTTP API (cases, sign-off, thread, audit)<br/>[FastAPI]"]:::t_ui
+    cli["CLI (run-case, eval, registry)"]:::t_ui
+    orch["Orchestrator (intake checks, pipeline)"]:::t_service
+    policy_sa{{"Policy subagent (quote-first, cached policy)"}}:::t_ai
+    records_sa{{"Records subagent (quote-first per document)"}}:::t_ai
+    decision{{"Decision step (thinking only if borderline)"}}:::t_ai
+    validator["Validator (schema, quote IDs, verbatim check)"]:::t_security
+    thread["Case thread (compaction + memory)"]:::t_service
+    registry["Prompt registry (versions, rollout, rollback)"]:::t_service
+    store[("SQLite: cases, recommendations, sign-offs, memory, append-only audit")]:::t_datastore
+  end
+  users -->|"X-API-Key [HTTPS]"| api
+  api -->|"submit / sign off"| orch
+  cli -->|"run case / eval"| orch
+  orch -->|"policy + request"| policy_sa
+  orch -->|"criteria + each record"| records_sa
+  orch -->|"criteria + evidence, borderline flag"| decision
+  decision -->|"criterion assessments"| validator
+  validator -->|"recommendation pending sign-off"| store
+  policy_sa -->|"structured output"| claude
+  records_sa -->|"structured output"| claude
+  decision -->|"structured output"| claude
+  api -->|"clinician questions"| thread
+  thread -->|"messages, summary, memory"| store
+  registry -.->|"prompt version per case"| orch
+  git -.->|"prompts/ + registry.json"| registry
+  api -->|"sign-offs, audit queries"| store
+  classDef t_ai fill:#d5e8d4,stroke:#82b366,color:#000
+  classDef t_datastore fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_person fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_security fill:#f8cecc,stroke:#b85450,color:#000
+  classDef t_service fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_ui fill:#ffe6cc,stroke:#d79b00,color:#000

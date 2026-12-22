@@ -1,0 +1,12 @@
+# Replace with a real experiment: name the ADR or NFR it informs; A is the control.
+name: example
+hypothesis: describe the expected effect of B over A
+source: ADR-XX
+variants:
+  A: {}
+  B: {}
+primary: {metric: success, kind: proportion, direction: higher}
+guardrails:
+  - {metric: latency_ms, kind: continuous, direction: lower, max_regression: 0.2}
+alpha: 0.05
+min_samples: 30

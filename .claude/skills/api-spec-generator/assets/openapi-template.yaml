@@ -1,0 +1,106 @@
+# Skeleton for api-spec-generator. Replace every [placeholder]; delete sections
+# that don't apply (for example pagination parameters when there are no lists).
+openapi: 3.1.0
+info:
+  title: [Product] API
+  version: 0.1.0
+  summary: [One line: what the API lets a client do.]
+  description: |
+    [Purpose, and which requirements and HLSA version this spec implements.]
+
+    ## Authentication
+    [Scheme, where credentials come from, 401 vs 403.]
+
+    ## Errors
+    All errors use RFC 9457 Problem Details (`application/problem+json`).
+    [List the machine-readable `code` values clients should handle.]
+
+    ## Limits
+    [Size, page, rate and timeout limits with the requirement IDs.]
+
+    ## Versioning
+    [Major version in the path; additive changes don't bump it.]
+
+    ## Open questions
+    [Endpoints or behaviours the design implies but the requirements don't define.]
+servers:
+  - url: [https://{host}/]
+    description: [Environment from the HLSA deployment]
+    variables:
+      host:
+        default: [placeholder-host]
+        description: [Placeholder until the DNS name is decided]
+security:
+  - [SchemeName]: []
+tags:
+  - name: [Resource]
+    description: [What the operations under this tag do]
+paths:
+  /v1/[resources]:
+    post:
+      operationId: [verbNoun]
+      summary: [Short summary]
+      description: |
+        [Behaviour, side effects, limits.]
+      tags: [[Resource]]
+      x-requirements: [FR-…]
+      x-components: [C-…]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/[RequestSchema]'
+            examples:
+              [name]:
+                value: {}
+      responses:
+        '200':
+          description: [Success meaning]
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/[ResponseSchema]'
+              examples:
+                [name]:
+                  value: {}
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '422':
+          $ref: '#/components/responses/UnprocessableContent'
+        '500':
+          $ref: '#/components/responses/InternalError'
+components:
+  securitySchemes:
+    [SchemeName]:
+      type: apiKey
+      in: header
+      name: X-API-Key
+      description: [How keys are issued and rotated]
+  schemas:
+    Problem:
+      type: object
+      description: RFC 9457 Problem Details, with a machine-readable `code`.
+      required: [type, title, status]
+      properties:
+        type: {type: string, format: uri-reference, default: about:blank}
+        title: {type: string}
+        status: {type: integer, minimum: 400, maximum: 599}
+        detail: {type: string}
+        instance: {type: string, format: uri-reference}
+        code: {type: string, description: Machine-readable reason code}
+  responses:
+    Unauthorized:
+      description: Missing or invalid credentials.
+      content:
+        application/problem+json:
+          schema:
+            $ref: '#/components/schemas/Problem'
+          example:
+            type: about:blank
+            title: Unauthorized
+            status: 401
+            detail: A valid API key is required.
+x-source-documents:
+  requirements: [relative path, version, date]
+  hlsa: [relative path, version, date]

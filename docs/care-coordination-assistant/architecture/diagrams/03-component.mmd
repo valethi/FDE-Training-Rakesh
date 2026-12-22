@@ -1,0 +1,36 @@
+---
+title: 3. Component – Request pipeline (all three servers)
+---
+flowchart LR
+  client["MCP client (coordinator app)"]:::t_external_system
+  idp["Identity provider (OAuth 2.1)"]:::t_external_system
+  vault["Token vault"]:::t_security
+  source["Source systems (mock adapters in R1)"]:::t_external_system
+  subgraph proc["MCP server process"]
+    host_check["Host / DNS-rebinding check"]:::t_security
+    bearer["Bearer auth (audience, expiry, base scope)"]:::t_security
+    factory["Per-request McpServer (principal bound, stateless)"]:::t_service
+    run_tool["runTool: rate limit, tool scope, audit"]:::t_security
+    resilience["callSourceSystem: 10 s timeout, ≤3 retries with jitter"]:::t_service
+    audit[("Audit log (hash chain, secrets redacted)")]:::t_datastore
+    sanitize["Sanitiser: strip control/bidi, untrusted-data fence, injection flag"]:::t_security
+    minimize["toSummary: minimum-necessary fields"]:::t_security
+    fit["fitToLimit: size cap, markdown or json"]:::t_service
+  end
+  client -->|"POST /mcp [Streamable HTTP]"| host_check
+  host_check --> bearer
+  bearer -.->|"verify signature"| idp
+  bearer -->|"principal, scopes"| factory
+  factory -->|"tool / resource call"| run_tool
+  run_tool -.->|"one record per call"| audit
+  run_tool -->|"user credential"| vault
+  run_tool --> resilience
+  resilience -->|"as the user"| source
+  resilience -->|"raw result"| sanitize
+  sanitize -->|"clean text"| minimize
+  minimize -->|"summary"| fit
+  fit -->|"tool result (isError on failure)"| client
+  classDef t_datastore fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_security fill:#f8cecc,stroke:#b85450,color:#000
+  classDef t_service fill:#dae8fc,stroke:#6c8ebf,color:#000

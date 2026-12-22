@@ -1,0 +1,43 @@
+---
+title: 10. Security & Trust Boundaries
+---
+flowchart LR
+  approver(["Approver (senior coordinator / clinician)"]):::t_person
+  subgraph untrusted["Untrusted inputs"]
+    client["MCP client (coordinator app + Claude)"]:::t_external_system
+    ehr_text>"EHR free text (may contain injection)"]:::t_note
+  end
+  subgraph trusted["MCP server trust zone"]
+    bearer["Bearer auth (audience-bound, expiry)"]:::t_security
+    scopes["Scope + allowlist (strict schemas)"]:::t_security
+    rate["Per-user rate limit"]:::t_security
+    sanitize["Sanitiser + untrusted-data fence"]:::t_security
+    gate["Approval gate (no self-approval, not an MCP tool)"]:::t_security
+    audit[("Audit log (hash chain, redaction)")]:::t_datastore
+  end
+  subgraph phi["PHI zone (BAA required)"]
+    vault["Token vault (credentials serialise as REDACTED)"]:::t_security
+    ehrs["EHR A / EHR B (read-only)"]:::t_external_system
+    writes["Scheduling ×3 / Referral platform"]:::t_external_system
+    claude["Claude API (BAA)"]:::t_external_system
+  end
+  client -->|"MCP requests [HTTPS + OAuth 2.1]"| bearer
+  bearer -->|"principal"| scopes
+  scopes --> rate
+  scopes -->|"per-user token"| ehrs
+  scopes -.->|"fetch at execution"| vault
+  ehr_text ==>|"raw text"| sanitize
+  sanitize -->|"fenced, flagged"| client
+  approver -->|"care.approve"| gate
+  gate -->|"approved only, idempotency key"| writes
+  gate -.->|"decision + approver"| audit
+  scopes -.->|"every call"| audit
+  client -.->|"prompts with PHI"| claude
+  classDef t_datastore fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_note fill:#fffde7,stroke:#bdb76b,color:#000
+  classDef t_person fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_security fill:#f8cecc,stroke:#b85450,color:#000
+  style untrusted fill:#fff5f5,stroke:#b85450,stroke-dasharray:6 3
+  style trusted fill:#fff5f5,stroke:#b85450,stroke-dasharray:6 3
+  style phi fill:#fff5f5,stroke:#b85450,stroke-dasharray:6 3

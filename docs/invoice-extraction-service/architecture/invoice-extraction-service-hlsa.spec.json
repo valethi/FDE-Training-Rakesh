@@ -1,0 +1,310 @@
+{
+  "title": "Invoice Extraction Service – HLSA",
+  "pages": [
+    {
+      "id": "context",
+      "name": "1. System Context",
+      "kind": "graph",
+      "description": "Who uses the service and what it talks to (C4 level 1)",
+      "nodes": [
+        {"id": "operator", "label": "AP / Finance Operator", "type": "person", "row": 0, "col": 0},
+        {"id": "reviewer", "label": "Human Reviewer", "type": "person", "row": 1, "col": 0},
+        {"id": "cost_owner", "label": "Finance / Cost Owner", "type": "person", "row": 2, "col": 0},
+        {"id": "developer", "label": "Developer / FDE", "type": "person", "row": 3, "col": 0},
+        {"id": "integrator", "label": "Integrating system (HTTP client)", "type": "external_system", "row": 4, "col": 0},
+        {"id": "ies", "label": "Invoice Extraction Service", "type": "system", "row": 2, "col": 2},
+        {"id": "claude", "label": "Claude Messages API (claude-sonnet-5-5)", "type": "external_system", "row": 1, "col": 4},
+        {"id": "erp", "label": "ERP / payment workflow (out of scope)", "type": "external_system", "row": 3, "col": 4}
+      ],
+      "edges": [
+        {"from": "operator", "to": "ies", "label": "runs a folder of invoices", "tech": "CLI"},
+        {"from": "ies", "to": "reviewer", "label": "needs_review records", "kind": "async"},
+        {"from": "ies", "to": "cost_owner", "label": "cost summary", "kind": "async"},
+        {"from": "developer", "to": "ies", "label": "configures model, prices, TOL"},
+        {"from": "integrator", "to": "ies", "label": "POST one invoice", "tech": "HTTP (stretch)"},
+        {"from": "ies", "to": "claude", "label": "extract via record_invoice tool", "tech": "HTTPS, Anthropic SDK"},
+        {"from": "ies", "to": "erp", "label": "validated records (future)", "kind": "async"}
+      ]
+    },
+    {
+      "id": "containers",
+      "name": "2. Container View",
+      "kind": "graph",
+      "description": "One Python package with two entry points (CLI, HTTP) over the same extraction pipeline",
+      "groups": [
+        {"id": "svc", "label": "Invoice Extraction Service (Python package)", "style": "boundary"}
+      ],
+      "nodes": [
+        {"id": "operator", "label": "AP / Finance Operator", "type": "person", "row": 0, "col": 0},
+        {"id": "integrator", "label": "Integrating system (HTTP client)", "type": "external_system", "row": 2, "col": 0},
+        {"id": "cli", "label": "CLI (run, summary)", "type": "ui", "tech": "argparse", "row": 0, "col": 1, "group": "svc"},
+        {"id": "api", "label": "HTTP API (POST /v1/invoices/extract)", "type": "ui", "tech": "FastAPI (stretch)", "row": 2, "col": 1, "group": "svc"},
+        {"id": "ingest", "label": "Ingestion (magic-byte type check, size limit)", "type": "service", "row": 1, "col": 2, "group": "svc"},
+        {"id": "extractor", "label": "Extractor (attempt loop, max 1 retry)", "type": "service", "row": 1, "col": 3, "group": "svc"},
+        {"id": "client", "label": "Claude client (request builder, cache_control, fallbacks)", "type": "service", "tech": "anthropic SDK", "row": 0, "col": 3, "group": "svc"},
+        {"id": "validator", "label": "Validator (Pydantic + rules + normalisation)", "type": "security", "row": 2, "col": 3, "group": "svc"},
+        {"id": "router", "label": "valid?", "type": "decision", "row": 2, "col": 4, "group": "svc"},
+        {"id": "meter", "label": "Usage & cost meter", "type": "service", "row": 0, "col": 4, "group": "svc"},
+        {"id": "prices", "label": "Config: model, effort, prices, TOL", "type": "datastore", "row": 0, "col": 5, "group": "svc"},
+        {"id": "valid_out", "label": "valid.jsonl", "type": "datastore", "row": 1.5, "col": 5, "group": "svc"},
+        {"id": "review_out", "label": "needs_review.jsonl", "type": "queue", "row": 2.5, "col": 5, "group": "svc"},
+        {"id": "usage_out", "label": "usage.jsonl + summary.json", "type": "datastore", "row": 3.5, "col": 4, "group": "svc"},
+        {"id": "claude", "label": "Claude Messages API (claude-sonnet-5-5)", "type": "ai", "row": 0, "col": 6.5},
+        {"id": "reviewer", "label": "Human Reviewer", "type": "person", "row": 2.5, "col": 6.5}
+      ],
+      "edges": [
+        {"from": "operator", "to": "cli", "label": "input folder"},
+        {"from": "integrator", "to": "api", "label": "multipart file", "tech": "HTTPS + X-API-Key"},
+        {"from": "cli", "to": "ingest", "label": "each file"},
+        {"from": "api", "to": "ingest", "label": "one file"},
+        {"from": "ingest", "to": "extractor", "label": "supported file"},
+        {"from": "ingest", "to": "review_out", "label": "unsupported_input", "kind": "async"},
+        {"from": "extractor", "to": "client", "label": "attempt 1, 2"},
+        {"from": "client", "to": "claude", "label": "messages.create", "tech": "HTTPS"},
+        {"from": "client", "to": "meter", "label": "usage per call"},
+        {"from": "meter", "to": "prices", "label": "price lookup"},
+        {"from": "extractor", "to": "validator", "label": "tool_use.input"},
+        {"from": "validator", "to": "router"},
+        {"from": "router", "to": "valid_out", "label": "yes"},
+        {"from": "router", "to": "review_out", "label": "no, after 1 retry", "kind": "async"},
+        {"from": "meter", "to": "usage_out", "label": "per call + run summary", "kind": "async"},
+        {"from": "review_out", "to": "reviewer", "label": "errors, raw response, request ID", "kind": "async"}
+      ]
+    },
+    {
+      "id": "component",
+      "name": "3. Component – Extraction attempt",
+      "kind": "graph",
+      "description": "What one attempt sends and how its result is checked",
+      "groups": [
+        {"id": "req", "label": "Request (cached prefix first)", "style": "layer"},
+        {"id": "chk", "label": "Checks after the response", "style": "layer"}
+      ],
+      "nodes": [
+        {"id": "tools", "label": "record_invoice tool (strict schema)", "type": "service", "row": 0, "col": 0, "group": "req"},
+        {"id": "system", "label": "System prompt (null, never guess) + cache_control", "type": "service", "row": 1, "col": 0, "group": "req"},
+        {"id": "content", "label": "Invoice as document (PDF) or image (scan)", "type": "service", "row": 2, "col": 0, "group": "req"},
+        {"id": "choice", "label": "tool_choice: forced if the model allows, else auto", "type": "decision", "row": 3, "col": 0, "group": "req"},
+        {"id": "claude", "label": "Claude Messages API (claude-sonnet-5-5)", "type": "ai", "row": 1.5, "col": 1.5},
+        {"id": "stop", "label": "stop_reason: refusal / max_tokens?", "type": "security", "row": 0, "col": 3, "group": "chk"},
+        {"id": "tooluse", "label": "record_invoice tool_use present?", "type": "security", "row": 1, "col": 3, "group": "chk"},
+        {"id": "schema", "label": "Pydantic Invoice: types, required fields", "type": "security", "row": 2, "col": 3, "group": "chk"},
+        {"id": "rules", "label": "Rules: line sum, subtotal + tax, PO, currency, date, total > 0", "type": "security", "row": 3, "col": 3, "group": "chk"},
+        {"id": "retry", "label": "tool_result is_error with the errors (attempt 2 only)", "type": "service", "row": 1.5, "col": 4.5}
+      ],
+      "edges": [
+        {"from": "tools", "to": "claude"},
+        {"from": "system", "to": "claude"},
+        {"from": "content", "to": "claude"},
+        {"from": "choice", "to": "claude"},
+        {"from": "claude", "to": "stop", "label": "response"},
+        {"from": "stop", "to": "tooluse", "label": "no"},
+        {"from": "tooluse", "to": "schema", "label": "yes"},
+        {"from": "schema", "to": "rules", "label": "valid types"},
+        {"from": "rules", "to": "retry", "label": "errors, attempt 1", "kind": "async"},
+        {"from": "retry", "to": "claude", "label": "same conversation"}
+      ]
+    },
+    {
+      "id": "seq-main",
+      "name": "4. Sequence – Run with one retry",
+      "kind": "sequence",
+      "participants": [
+        {"id": "Op", "label": "AP / Finance Operator", "type": "person"},
+        {"id": "CLI", "label": "CLI (run, summary)", "type": "ui"},
+        {"id": "Ext", "label": "Extractor", "type": "service"},
+        {"id": "Claude", "label": "Claude Messages API", "type": "ai"},
+        {"id": "Val", "label": "Validator", "type": "security"},
+        {"id": "Out", "label": "Output files", "type": "datastore"},
+        {"id": "Meter", "label": "Usage & cost meter", "type": "service"}
+      ],
+      "messages": [
+        {"from": "Op", "to": "CLI", "label": "invoice-extract run invoices/"},
+        {"from": "CLI", "to": "CLI", "label": "check prices for the model (fail fast)"},
+        {"from": "CLI", "to": "Ext", "label": "extract(file)"},
+        {"from": "Ext", "to": "Claude", "label": "system + tool + invoice content"},
+        {"from": "Claude", "to": "Ext", "label": "tool_use record_invoice", "kind": "return"},
+        {"from": "Ext", "to": "Meter", "label": "usage, request ID"},
+        {"from": "Ext", "to": "Val", "label": "validate(input)"},
+        {"from": "Val", "to": "Ext", "label": "errors: subtotal + tax != total", "kind": "return"},
+        {"from": "Ext", "to": "Claude", "label": "tool_result is_error with the errors"},
+        {"from": "Claude", "to": "Ext", "label": "corrected tool_use", "kind": "return"},
+        {"from": "Ext", "to": "Meter", "label": "usage, request ID"},
+        {"from": "Ext", "to": "Val", "label": "validate(input)"},
+        {"from": "Val", "to": "Ext", "label": "valid Invoice", "kind": "return"},
+        {"from": "Ext", "to": "Out", "label": "append valid.jsonl"},
+        {"from": "CLI", "to": "Op", "label": "cost summary: counts, tokens by type, total and average cost", "kind": "return"}
+      ],
+      "fragments": [
+        {"kind": "loop", "label": "each file in the folder", "start": 2, "end": 13},
+        {"kind": "opt", "label": "first attempt failed validation", "start": 8, "end": 12}
+      ],
+      "notes": [
+        {"over": ["Ext", "Claude"], "text": "System prompt and tool are the cached prefix", "at": 3}
+      ],
+      "autonumber": true
+    },
+    {
+      "id": "seq-exception",
+      "name": "5. Sequence – Review and failure paths",
+      "kind": "sequence",
+      "participants": [
+        {"id": "Ext", "label": "Extractor", "type": "service"},
+        {"id": "Ing", "label": "Ingestion", "type": "service"},
+        {"id": "Claude", "label": "Claude Messages API", "type": "ai"},
+        {"id": "Val", "label": "Validator", "type": "security"},
+        {"id": "Out", "label": "Output files", "type": "datastore"}
+      ],
+      "messages": [
+        {"from": "Ing", "to": "Ing", "label": "not PDF / PNG / JPEG or unreadable"},
+        {"from": "Ing", "to": "Out", "label": "needs_review: unsupported_input, no API call"},
+        {"from": "Ext", "to": "Claude", "label": "attempt 1"},
+        {"from": "Val", "to": "Ext", "label": "po_number missing", "kind": "return"},
+        {"from": "Ext", "to": "Claude", "label": "attempt 2 with tool_result is_error"},
+        {"from": "Val", "to": "Ext", "label": "po_number still missing", "kind": "return"},
+        {"from": "Ext", "to": "Out", "label": "needs_review: validation_failed, errors of both attempts, raw response, request ID"},
+        {"from": "Ext", "to": "Claude", "label": "attempt"},
+        {"from": "Claude", "to": "Ext", "label": "no tool_use or stop_reason max_tokens", "kind": "return"},
+        {"from": "Ext", "to": "Ext", "label": "counts as a validation failure"},
+        {"from": "Ext", "to": "Claude", "label": "attempt"},
+        {"from": "Claude", "to": "Ext", "label": "stop_reason refusal after fallback", "kind": "return"},
+        {"from": "Ext", "to": "Out", "label": "needs_review: refusal"},
+        {"from": "Ext", "to": "Claude", "label": "attempt"},
+        {"from": "Claude", "to": "Ext", "label": "error after SDK retries (429 / 5xx / network)", "kind": "return"},
+        {"from": "Ext", "to": "Out", "label": "needs_review: api_error; run continues"}
+      ],
+      "fragments": [
+        {"kind": "opt", "label": "unsupported file", "start": 0, "end": 1},
+        {"kind": "opt", "label": "faulty invoice (missing PO)", "start": 2, "end": 6},
+        {"kind": "opt", "label": "no tool call", "start": 7, "end": 9},
+        {"kind": "opt", "label": "refusal", "start": 10, "end": 12},
+        {"kind": "opt", "label": "API error", "start": 13, "end": 15}
+      ],
+      "autonumber": true
+    },
+    {
+      "id": "data-model",
+      "name": "6. Data Model",
+      "kind": "er",
+      "nodes": [
+        {"id": "Invoice", "row": 0, "col": 0, "attributes": [
+          {"name": "invoice_number", "type": "string", "key": "PK"},
+          "vendor_name string", "invoice_date date", "po_number string", "currency string",
+          "subtotal decimal", "tax decimal", "total decimal"
+        ]},
+        {"id": "LineItem", "row": 0, "col": 1.5, "attributes": [
+          {"name": "invoice_number", "type": "string", "key": "FK"},
+          "description string", "quantity decimal", "unit_price decimal", "amount decimal"
+        ]},
+        {"id": "ExtractionResult", "row": 2.5, "col": 0, "attributes": [
+          {"name": "source_file", "type": "string", "key": "PK"},
+          {"name": "invoice_number", "type": "string", "key": "FK"},
+          "status string", "attempts int", "cost decimal"
+        ]},
+        {"id": "NeedsReviewRecord", "row": 2.5, "col": 1.5, "attributes": [
+          {"name": "source_file", "type": "string", "key": "PK"},
+          "reason string", "attempts int", "errors json", "raw_response json", "request_id string"
+        ]},
+        {"id": "UsageLog", "row": 2.5, "col": 3, "attributes": [
+          {"name": "request_id", "type": "string", "key": "PK"},
+          {"name": "source_file", "type": "string", "key": "FK"},
+          "attempt int", "model string", "input_tokens int", "output_tokens int",
+          "cache_read_tokens int", "cache_write_tokens int", "cost decimal"
+        ]},
+        {"id": "PriceConfig", "row": 0, "col": 3, "attributes": [
+          {"name": "model", "type": "string", "key": "PK"},
+          "input_per_mtok decimal", "output_per_mtok decimal", "cache_write_per_mtok decimal", "cache_read_per_mtok decimal"
+        ]}
+      ],
+      "edges": [
+        {"from": "Invoice", "to": "LineItem", "cardinality": "||--o{", "label": "has"},
+        {"from": "ExtractionResult", "to": "Invoice", "cardinality": "|o--o|", "label": "valid record"},
+        {"from": "ExtractionResult", "to": "NeedsReviewRecord", "cardinality": "|o--o|", "label": "or review record"},
+        {"from": "ExtractionResult", "to": "UsageLog", "cardinality": "||--o{", "label": "billed by"},
+        {"from": "PriceConfig", "to": "UsageLog", "cardinality": "||--o{", "label": "prices"}
+      ]
+    },
+    {
+      "id": "lifecycle",
+      "name": "7. Invoice Lifecycle",
+      "kind": "state",
+      "description": "Outcome of one input file",
+      "nodes": [
+        {"id": "s0", "type": "start", "row": 1, "col": 0},
+        {"id": "Received", "type": "state", "row": 1, "col": 1},
+        {"id": "Attempt1", "label": "Attempt 1", "type": "state", "row": 1, "col": 2},
+        {"id": "Attempt2", "label": "Attempt 2 (retry)", "type": "state", "row": 2, "col": 3},
+        {"id": "Valid", "label": "valid", "type": "state", "row": 0, "col": 4},
+        {"id": "NeedsReview", "label": "needs_review", "type": "state", "row": 2, "col": 4.5},
+        {"id": "s1", "type": "end", "row": 1, "col": 5.5}
+      ],
+      "edges": [
+        {"from": "s0", "to": "Received"},
+        {"from": "Received", "to": "Attempt1", "label": "supported file"},
+        {"from": "Received", "to": "NeedsReview", "label": "unsupported_input"},
+        {"from": "Attempt1", "to": "Valid", "label": "passes"},
+        {"from": "Attempt1", "to": "Attempt2", "label": "fails (errors fed back)"},
+        {"from": "Attempt1", "to": "NeedsReview", "label": "api_error / refusal"},
+        {"from": "Attempt2", "to": "Valid", "label": "passes"},
+        {"from": "Attempt2", "to": "NeedsReview", "label": "fails again"},
+        {"from": "Valid", "to": "s1"},
+        {"from": "NeedsReview", "to": "s1"}
+      ]
+    },
+    {
+      "id": "deployment",
+      "name": "8. Deployment View",
+      "kind": "graph",
+      "description": "CLI on a workstation; HTTP API in a local Docker container (proposed)",
+      "groups": [
+        {"id": "ws", "label": "Developer / operator workstation", "style": "network"},
+        {"id": "docker", "label": "Docker (local)", "style": "network", "parent": "ws"}
+      ],
+      "nodes": [
+        {"id": "cli_proc", "label": "CLI process (venv)", "type": "service", "tech": "Python 3.12", "row": 0, "col": 0, "group": "ws"},
+        {"id": "files", "label": "Input folder + out/<run-id>/ JSONL", "type": "datastore", "row": 1, "col": 0, "group": "ws"},
+        {"id": "api_ctr", "label": "Container: FastAPI + uvicorn (port 8080, localhost only)", "type": "service", "tech": "python:3.12-slim", "row": 0, "col": 2, "group": "docker"},
+        {"id": "vol", "label": "Volume: out/", "type": "datastore", "row": 1, "col": 2, "group": "docker"},
+        {"id": "claude", "label": "Claude Messages API (claude-sonnet-5-5)", "type": "external_system", "row": 0.5, "col": 4}
+      ],
+      "edges": [
+        {"from": "cli_proc", "to": "files", "label": "read / write"},
+        {"from": "api_ctr", "to": "vol", "label": "write JSONL"},
+        {"from": "cli_proc", "to": "claude", "label": "HTTPS", "tech": "ANTHROPIC_API_KEY from env"},
+        {"from": "api_ctr", "to": "claude", "label": "HTTPS", "tech": "ANTHROPIC_API_KEY from env file"}
+      ]
+    },
+    {
+      "id": "security",
+      "name": "9. Security & Trust Boundaries",
+      "kind": "graph",
+      "description": "LLM output is untrusted input until validated; secrets only from the environment",
+      "groups": [
+        {"id": "untrusted", "label": "Untrusted", "style": "zone"},
+        {"id": "trusted", "label": "Service trust zone", "style": "zone"},
+        {"id": "sensitive", "label": "Supplier financial data at rest (local only)", "style": "zone"}
+      ],
+      "nodes": [
+        {"id": "upload", "label": "Invoice files / HTTP uploads", "type": "external_system", "row": 0, "col": 0, "group": "untrusted"},
+        {"id": "llm_out", "label": "Model output (tool_use input)", "type": "ai", "row": 2, "col": 0, "group": "untrusted"},
+        {"id": "apikey", "label": "X-API-Key check (HTTP)", "type": "security", "row": 0, "col": 1.5, "group": "trusted"},
+        {"id": "ingest", "label": "Ingestion (magic bytes, size limit)", "type": "security", "row": 1, "col": 1.5, "group": "trusted"},
+        {"id": "validator", "label": "Validator (Pydantic + rules)", "type": "security", "row": 2, "col": 1.5, "group": "trusted"},
+        {"id": "secrets", "label": "ANTHROPIC_API_KEY from env (never logged)", "type": "security", "row": 0, "col": 2.5, "group": "trusted"},
+        {"id": "gate", "label": "Human review before payment (BR-008)", "type": "security", "row": 2, "col": 2.5, "group": "trusted"},
+        {"id": "outputs", "label": "valid / needs_review / usage JSONL (owner-only, 30 days)", "type": "datastore", "row": 1, "col": 4, "group": "sensitive"},
+        {"id": "claude", "label": "Claude Messages API (claude-sonnet-5-5)", "type": "external_system", "row": 3.5, "col": 1.5}
+      ],
+      "edges": [
+        {"from": "upload", "to": "apikey", "label": "HTTP only"},
+        {"from": "apikey", "to": "ingest"},
+        {"from": "ingest", "to": "claude", "label": "document / image", "tech": "TLS"},
+        {"from": "claude", "to": "llm_out", "label": "tool_use", "kind": "async"},
+        {"from": "llm_out", "to": "validator", "label": "never trusted as-is"},
+        {"from": "validator", "to": "outputs", "label": "valid or needs_review"},
+        {"from": "validator", "to": "gate", "label": "needs_review"},
+        {"from": "secrets", "to": "ingest", "label": "SDK client", "kind": "async"}
+      ]
+    }
+  ]
+}

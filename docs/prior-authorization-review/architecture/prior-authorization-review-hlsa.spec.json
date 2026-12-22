@@ -1,0 +1,344 @@
+{
+  "title": "Prior-Authorization Review – HLSA",
+  "pages": [
+    {
+      "id": "context",
+      "name": "1. System Context",
+      "kind": "graph",
+      "description": "Who uses the PA review service and what it talks to (C4 level 1)",
+      "nodes": [
+        {"id": "intake", "label": "PA Intake Coordinator", "type": "person", "row": 0, "col": 0},
+        {"id": "clinician", "label": "Clinician Reviewer", "type": "person", "row": 1, "col": 0},
+        {"id": "auditor", "label": "Compliance / Audit Officer", "type": "person", "row": 2, "col": 0},
+        {"id": "owner", "label": "Prompt Owner", "type": "person", "row": 3, "col": 0},
+        {"id": "approver", "label": "Prompt Approver", "type": "person", "row": 4, "col": 0},
+        {"id": "pa", "label": "PA Review Service", "type": "system", "row": 2, "col": 2},
+        {"id": "claude", "label": "Claude Messages API (claude-sonnet-5-5, BAA for PHI)", "type": "external_system", "row": 0.5, "col": 4},
+        {"id": "git", "label": "Git + CI (prompt registry)", "type": "external_system", "row": 2, "col": 4},
+        {"id": "ui", "label": "Clinician UI (future, not in R1)", "type": "external_system", "row": 3.5, "col": 4}
+      ],
+      "edges": [
+        {"from": "intake", "to": "pa", "label": "submit case: request, policy, records"},
+        {"from": "clinician", "to": "pa", "label": "review, sign off, case thread"},
+        {"from": "auditor", "to": "pa", "label": "audit trail per case"},
+        {"from": "owner", "to": "git", "label": "prompt PR + evals"},
+        {"from": "approver", "to": "git", "label": "approve release (not the author)"},
+        {"from": "pa", "to": "claude", "label": "subagent + decision calls", "tech": "HTTPS, Anthropic SDK"},
+        {"from": "git", "to": "pa", "label": "registry: stable / candidate versions", "kind": "async"},
+        {"from": "ui", "to": "pa", "label": "HTTP API (future)", "kind": "async"}
+      ]
+    },
+    {
+      "id": "containers",
+      "name": "2. Container View",
+      "kind": "graph",
+      "description": "One Python service: HTTP API and CLI over the review pipeline, SQLite store, file-based prompt registry",
+      "groups": [
+        {"id": "svc", "label": "PA Review Service (Python)", "style": "boundary"}
+      ],
+      "nodes": [
+        {"id": "users", "label": "Intake / Clinician / Auditor (API keys with roles)", "type": "person", "row": 1, "col": 0},
+        {"id": "api", "label": "HTTP API (cases, sign-off, thread, audit)", "type": "ui", "tech": "FastAPI", "row": 1, "col": 1, "group": "svc"},
+        {"id": "cli", "label": "CLI (run-case, eval, registry)", "type": "ui", "row": 3, "col": 1, "group": "svc"},
+        {"id": "orch", "label": "Orchestrator (intake checks, pipeline)", "type": "service", "row": 1, "col": 2, "group": "svc"},
+        {"id": "policy_sa", "label": "Policy subagent (quote-first, cached policy)", "type": "ai", "row": 0, "col": 3, "group": "svc"},
+        {"id": "records_sa", "label": "Records subagent (quote-first per document)", "type": "ai", "row": 1, "col": 3, "group": "svc"},
+        {"id": "decision", "label": "Decision step (thinking only if borderline)", "type": "ai", "row": 2, "col": 3, "group": "svc"},
+        {"id": "validator", "label": "Validator (schema, quote IDs, verbatim check)", "type": "security", "row": 2, "col": 4, "group": "svc"},
+        {"id": "thread", "label": "Case thread (compaction + memory)", "type": "service", "row": 3, "col": 3, "group": "svc"},
+        {"id": "registry", "label": "Prompt registry (versions, rollout, rollback)", "type": "service", "row": 3, "col": 2, "group": "svc"},
+        {"id": "store", "label": "SQLite: cases, recommendations, sign-offs, memory, append-only audit", "type": "datastore", "row": 1, "col": 5, "group": "svc"},
+        {"id": "claude", "label": "Claude Messages API (claude-sonnet-5-5, BAA for PHI)", "type": "ai", "row": 0, "col": 6},
+        {"id": "git", "label": "Git + CI (prompt registry)", "type": "external_system", "row": 3, "col": 6}
+      ],
+      "edges": [
+        {"from": "users", "to": "api", "label": "X-API-Key", "tech": "HTTPS"},
+        {"from": "api", "to": "orch", "label": "submit / sign off"},
+        {"from": "cli", "to": "orch", "label": "run case / eval"},
+        {"from": "orch", "to": "policy_sa", "label": "policy + request"},
+        {"from": "orch", "to": "records_sa", "label": "criteria + each record"},
+        {"from": "orch", "to": "decision", "label": "criteria + evidence, borderline flag"},
+        {"from": "decision", "to": "validator", "label": "criterion assessments"},
+        {"from": "validator", "to": "store", "label": "recommendation pending sign-off"},
+        {"from": "policy_sa", "to": "claude", "label": "structured output"},
+        {"from": "records_sa", "to": "claude", "label": "structured output"},
+        {"from": "decision", "to": "claude", "label": "structured output"},
+        {"from": "api", "to": "thread", "label": "clinician questions"},
+        {"from": "thread", "to": "store", "label": "messages, summary, memory"},
+        {"from": "registry", "to": "orch", "label": "prompt version per case", "kind": "async"},
+        {"from": "git", "to": "registry", "label": "prompts/ + registry.json", "kind": "async"},
+        {"from": "api", "to": "store", "label": "sign-offs, audit queries"}
+      ]
+    },
+    {
+      "id": "agents",
+      "name": "3. Agent orchestration",
+      "kind": "graph",
+      "description": "Each subagent runs in a fresh context and returns only structured JSON; code decides borderline and the outcome",
+      "groups": [
+        {"id": "pipe", "label": "Review pipeline", "style": "boundary"}
+      ],
+      "nodes": [
+        {"id": "intake_check", "label": "Intake check: request fields, ≥1 policy, ≥1 record", "type": "decision", "row": 1, "col": 0, "group": "pipe"},
+        {"id": "policy_sa", "label": "Policy subagent: criteria + verbatim quotes (map-reduce if long)", "type": "ai", "row": 0, "col": 1.5, "group": "pipe"},
+        {"id": "records_sa", "label": "Records subagent: per document, evidence per criterion or no evidence", "type": "ai", "row": 2, "col": 1.5, "group": "pipe"},
+        {"id": "verbatim", "label": "Verbatim check: every quote found in its source", "type": "security", "row": 1, "col": 3, "group": "pipe"},
+        {"id": "borderline", "label": "Borderline rule (code, Q-001)", "type": "decision", "row": 1, "col": 4, "group": "pipe"},
+        {"id": "decide_off", "label": "Decision: thinking off (between_tools)", "type": "ai", "row": 0, "col": 5, "group": "pipe"},
+        {"id": "decide_on", "label": "Decision: adaptive thinking, effort high", "type": "ai", "row": 2, "col": 5, "group": "pipe"},
+        {"id": "outcome", "label": "Outcome in code: all met approve, any not met deny, else pend", "type": "security", "row": 1, "col": 6, "group": "pipe"},
+        {"id": "signoff", "label": "Clinician sign-off (accept / modify / override + reason)", "type": "person", "row": 1, "col": 7.5}
+      ],
+      "edges": [
+        {"from": "intake_check", "to": "policy_sa", "label": "complete case"},
+        {"from": "intake_check", "to": "records_sa", "label": "each record"},
+        {"from": "policy_sa", "to": "records_sa", "label": "criteria list", "kind": "async"},
+        {"from": "policy_sa", "to": "verbatim"},
+        {"from": "records_sa", "to": "verbatim"},
+        {"from": "verbatim", "to": "borderline"},
+        {"from": "borderline", "to": "decide_off", "label": "clear-cut"},
+        {"from": "borderline", "to": "decide_on", "label": "borderline"},
+        {"from": "decide_off", "to": "outcome", "label": "assessments + quote IDs"},
+        {"from": "decide_on", "to": "outcome", "label": "assessments + quote IDs"},
+        {"from": "outcome", "to": "signoff", "label": "pending clinician review"}
+      ]
+    },
+    {
+      "id": "seq-main",
+      "name": "4. Sequence – Case to signed decision",
+      "kind": "sequence",
+      "participants": [
+        {"id": "Intake", "label": "PA Intake Coordinator", "type": "person"},
+        {"id": "API", "label": "HTTP API", "type": "ui"},
+        {"id": "Orch", "label": "Orchestrator", "type": "service"},
+        {"id": "Claude", "label": "Claude Messages API", "type": "ai"},
+        {"id": "Store", "label": "SQLite store", "type": "datastore"},
+        {"id": "Clin", "label": "Clinician Reviewer", "type": "person"}
+      ],
+      "messages": [
+        {"from": "Intake", "to": "API", "label": "POST /v1/cases (request, policy, records)"},
+        {"from": "API", "to": "Orch", "label": "review(case)"},
+        {"from": "Orch", "to": "Orch", "label": "intake check, pick prompt versions (rollout bucket)"},
+        {"from": "Orch", "to": "Claude", "label": "policy subagent: policy first (cached), then question"},
+        {"from": "Claude", "to": "Orch", "label": "criteria with verbatim quotes", "kind": "return"},
+        {"from": "Orch", "to": "Claude", "label": "records subagent: one call per record"},
+        {"from": "Claude", "to": "Orch", "label": "evidence quotes per criterion or no evidence", "kind": "return"},
+        {"from": "Orch", "to": "Orch", "label": "verbatim check, borderline rule"},
+        {"from": "Orch", "to": "Claude", "label": "decision: few-shot template, thinking per rule"},
+        {"from": "Claude", "to": "Orch", "label": "per-criterion assessment with quote IDs", "kind": "return"},
+        {"from": "Orch", "to": "Orch", "label": "validate quote IDs, derive outcome"},
+        {"from": "Orch", "to": "Store", "label": "recommendation + audit (prompt versions, model, thinking_used)"},
+        {"from": "API", "to": "Intake", "label": "201 case pending clinician review", "kind": "return"},
+        {"from": "Clin", "to": "API", "label": "POST /v1/cases/{id}/signoff accept / modify / override"},
+        {"from": "API", "to": "Store", "label": "sign-off + audit, case final"}
+      ],
+      "fragments": [
+        {"kind": "loop", "label": "each patient record", "start": 5, "end": 6}
+      ],
+      "notes": [
+        {"over": ["Orch", "Claude"], "text": "Each subagent call is a fresh context returning JSON (structured outputs)", "at": 3}
+      ],
+      "autonumber": true
+    },
+    {
+      "id": "seq-exception",
+      "name": "5. Sequence – Rejections and failures",
+      "kind": "sequence",
+      "participants": [
+        {"id": "API", "label": "HTTP API", "type": "ui"},
+        {"id": "Orch", "label": "Orchestrator", "type": "service"},
+        {"id": "Claude", "label": "Claude Messages API", "type": "ai"},
+        {"id": "Store", "label": "SQLite store", "type": "datastore"},
+        {"id": "Clin", "label": "Clinician Reviewer", "type": "person"}
+      ],
+      "messages": [
+        {"from": "API", "to": "Orch", "label": "case without payer policy"},
+        {"from": "Orch", "to": "API", "label": "missing_documents: payer policy, no model call", "kind": "return"},
+        {"from": "Orch", "to": "Claude", "label": "decision call"},
+        {"from": "Claude", "to": "Orch", "label": "criterion met citing Q9 (unknown) or no quote", "kind": "return"},
+        {"from": "Orch", "to": "Claude", "label": "regenerate once with the validation errors"},
+        {"from": "Claude", "to": "Orch", "label": "still invalid", "kind": "return"},
+        {"from": "Orch", "to": "Store", "label": "recommendation with unsupported-claim flags for the clinician"},
+        {"from": "Orch", "to": "Claude", "label": "records subagent call"},
+        {"from": "Claude", "to": "Orch", "label": "API error after SDK retries, or refusal", "kind": "return"},
+        {"from": "Orch", "to": "Store", "label": "case status error, no partial recommendation"},
+        {"from": "Clin", "to": "API", "label": "override with empty reason"},
+        {"from": "API", "to": "Clin", "label": "422 reason required", "kind": "return"}
+      ],
+      "fragments": [
+        {"kind": "opt", "label": "missing documents", "start": 0, "end": 1},
+        {"kind": "opt", "label": "invalid citation", "start": 2, "end": 6},
+        {"kind": "opt", "label": "subagent failure", "start": 7, "end": 9},
+        {"kind": "opt", "label": "override without reason", "start": 10, "end": 11}
+      ],
+      "autonumber": true
+    },
+    {
+      "id": "seq-release",
+      "name": "6. Sequence – Prompt release, rollout and rollback",
+      "kind": "sequence",
+      "participants": [
+        {"id": "Owner", "label": "Prompt Owner", "type": "person"},
+        {"id": "Git", "label": "Git + CI (prompt registry)", "type": "external_system"},
+        {"id": "Gate", "label": "Release gate (pa-review registry)", "type": "security"},
+        {"id": "Appr", "label": "Prompt Approver", "type": "person"},
+        {"id": "Reg", "label": "registry.json", "type": "datastore"}
+      ],
+      "messages": [
+        {"from": "Owner", "to": "Git", "label": "PR: prompts/decision/1.1.0 + CHANGELOG"},
+        {"from": "Git", "to": "Gate", "label": "run regression set x3 on the candidate"},
+        {"from": "Gate", "to": "Git", "label": "pass rate, consistency", "kind": "return"},
+        {"from": "Appr", "to": "Gate", "label": "approve 1.1.0 (approver is not the author)"},
+        {"from": "Gate", "to": "Reg", "label": "candidate 1.1.0 at 5 percent"},
+        {"from": "Owner", "to": "Reg", "label": "promote 50 then 100 percent after monitoring"},
+        {"from": "Owner", "to": "Reg", "label": "rollback: stable = last good tag, candidate cleared"}
+      ],
+      "fragments": [
+        {"kind": "opt", "label": "pass rate below threshold or self-approval: blocked", "start": 1, "end": 3},
+        {"kind": "opt", "label": "regression in production", "start": 6, "end": 6}
+      ],
+      "autonumber": true
+    },
+    {
+      "id": "data-model",
+      "name": "7. Data Model",
+      "kind": "er",
+      "nodes": [
+        {"id": "PACase", "row": 0, "col": 0, "attributes": [
+          {"name": "case_id", "type": "string", "key": "PK"},
+          "requested_service string", "payer string", "patient_ref string", "status string", "submitted_by string", "submitted_at datetime"
+        ]},
+        {"id": "CaseDocument", "row": 0, "col": 1.5, "attributes": [
+          {"name": "doc_id", "type": "string", "key": "PK"},
+          {"name": "case_id", "type": "string", "key": "FK"},
+          "kind string", "title string", "effective_date date", "content text"
+        ]},
+        {"id": "Quote", "row": 0, "col": 3, "attributes": [
+          {"name": "quote_id", "type": "string", "key": "PK"},
+          {"name": "doc_id", "type": "string", "key": "FK"},
+          "criterion_id string", "stance string", "location string", "text text"
+        ]},
+        {"id": "Recommendation", "row": 2.5, "col": 0, "attributes": [
+          {"name": "case_id", "type": "string", "key": "PK"},
+          "outcome string", "assessments json", "borderline boolean", "rationale text", "prompt_versions json",
+          "model_id string", "thinking_used boolean", "decision_output_tokens int", "unsupported_claims json"
+        ]},
+        {"id": "SignOff", "row": 2.5, "col": 1.5, "attributes": [
+          {"name": "case_id", "type": "string", "key": "PK"},
+          "clinician_id string", "action string", "final_outcome string", "reason text", "signed_at datetime"
+        ]},
+        {"id": "AuditEvent", "row": 2.5, "col": 3, "attributes": [
+          {"name": "seq", "type": "int", "key": "PK"},
+          {"name": "case_id", "type": "string", "key": "FK"},
+          "event string", "actor string", "detail json", "prompt_version string", "model_id string", "created_at datetime"
+        ]},
+        {"id": "CaseMemory", "row": 5, "col": 0, "attributes": [
+          {"name": "case_id", "type": "string", "key": "FK"},
+          "summary text", "findings json", "updated_at datetime"
+        ]},
+        {"id": "ThreadMessage", "row": 5, "col": 1.5, "attributes": [
+          {"name": "id", "type": "int", "key": "PK"},
+          {"name": "case_id", "type": "string", "key": "FK"},
+          "role string", "text text", "compacted boolean", "created_at datetime"
+        ]},
+        {"id": "PromptVersion", "row": 5, "col": 3, "attributes": [
+          {"name": "prompt_name", "type": "string", "key": "PK"},
+          {"name": "version", "type": "string", "key": "PK"},
+          "author string", "approver string", "pass_rate decimal", "consistency decimal", "stage string"
+        ]}
+      ],
+      "edges": [
+        {"from": "PACase", "to": "CaseDocument", "cardinality": "||--|{", "label": "has"},
+        {"from": "CaseDocument", "to": "Quote", "cardinality": "||--o{", "label": "quoted in"},
+        {"from": "PACase", "to": "Recommendation", "cardinality": "||--o|", "label": "gets"},
+        {"from": "PACase", "to": "SignOff", "cardinality": "||--o|", "label": "signed by"},
+        {"from": "PACase", "to": "AuditEvent", "cardinality": "||--o{", "label": "logged in"},
+        {"from": "PACase", "to": "CaseMemory", "cardinality": "||--o|", "label": "remembers"},
+        {"from": "PACase", "to": "ThreadMessage", "cardinality": "||--o{", "label": "thread"},
+        {"from": "PromptVersion", "to": "AuditEvent", "cardinality": "||--o{", "label": "used by"}
+      ]
+    },
+    {
+      "id": "lifecycle",
+      "name": "8. Case Lifecycle",
+      "kind": "state",
+      "description": "Case statuses from requirements §11 (error added in v0.2)",
+      "nodes": [
+        {"id": "s0", "type": "start", "row": 1, "col": 0},
+        {"id": "Intake", "label": "intake", "type": "state", "row": 1, "col": 1},
+        {"id": "Rejected", "label": "rejected", "type": "state", "row": 2.5, "col": 1},
+        {"id": "InReview", "label": "in_review", "type": "state", "row": 1, "col": 2.5},
+        {"id": "Error", "label": "error", "type": "state", "row": 2.5, "col": 2.5},
+        {"id": "Pending", "label": "pending_signoff", "type": "state", "row": 1, "col": 4},
+        {"id": "Final", "label": "final", "type": "state", "row": 1, "col": 5.5},
+        {"id": "s1", "type": "end", "row": 1, "col": 7}
+      ],
+      "edges": [
+        {"from": "s0", "to": "Intake"},
+        {"from": "Intake", "to": "Rejected", "label": "missing documents / unsupported"},
+        {"from": "Intake", "to": "InReview", "label": "complete"},
+        {"from": "InReview", "to": "Error", "label": "API error or refusal"},
+        {"from": "InReview", "to": "Pending", "label": "recommendation stored"},
+        {"from": "Pending", "to": "Final", "label": "clinician accept / modify / override"},
+        {"from": "Final", "to": "s1"},
+        {"from": "Rejected", "to": "s1"}
+      ]
+    },
+    {
+      "id": "deployment",
+      "name": "9. Deployment View",
+      "kind": "graph",
+      "description": "Local Docker container for R1 (synthetic data only); production hosting needs a BAA (proposed)",
+      "groups": [
+        {"id": "ws", "label": "Developer workstation", "style": "network"},
+        {"id": "docker", "label": "Docker (local)", "style": "network", "parent": "ws"}
+      ],
+      "nodes": [
+        {"id": "client", "label": "curl / future clinician UI", "type": "ui", "row": 0, "col": 0, "group": "ws"},
+        {"id": "repo", "label": "Repo: prompts/ + registry.json (Git)", "type": "datastore", "row": 2, "col": 0, "group": "ws"},
+        {"id": "ctr", "label": "Container: FastAPI + pipeline (port 8090, localhost only)", "type": "service", "tech": "python:3.12-slim", "row": 0, "col": 2, "group": "docker"},
+        {"id": "vol", "label": "Volume: SQLite (cases, audit, memory)", "type": "datastore", "row": 1, "col": 2, "group": "docker"},
+        {"id": "prompts_ro", "label": "prompts/ mounted read-only", "type": "datastore", "row": 2, "col": 2, "group": "docker"},
+        {"id": "claude", "label": "Claude Messages API (claude-sonnet-5-5, BAA for PHI)", "type": "external_system", "row": 1, "col": 4}
+      ],
+      "edges": [
+        {"from": "client", "to": "ctr", "label": "HTTP + X-API-Key"},
+        {"from": "ctr", "to": "vol", "label": "read / write"},
+        {"from": "repo", "to": "prompts_ro", "label": "bind mount"},
+        {"from": "ctr", "to": "prompts_ro", "label": "load versions"},
+        {"from": "ctr", "to": "claude", "label": "HTTPS", "tech": "ANTHROPIC_API_KEY from env file"}
+      ]
+    },
+    {
+      "id": "security",
+      "name": "10. Security & Trust Boundaries",
+      "kind": "graph",
+      "description": "Model output is untrusted until validated; a clinician signs every decision; PHI stays in the PHI zone",
+      "groups": [
+        {"id": "untrusted", "label": "Untrusted", "style": "zone"},
+        {"id": "trusted", "label": "Service trust zone", "style": "zone"},
+        {"id": "phi", "label": "PHI zone (BAA required for real data)", "style": "zone"}
+      ],
+      "nodes": [
+        {"id": "docs", "label": "Submitted documents (may contain injected text)", "type": "external_system", "row": 0, "col": 0, "group": "untrusted"},
+        {"id": "llm_out", "label": "Model output (JSON)", "type": "ai", "row": 2, "col": 0, "group": "untrusted"},
+        {"id": "auth", "label": "API keys with roles (intake, clinician, auditor)", "type": "security", "row": 0, "col": 1.5, "group": "trusted"},
+        {"id": "validator", "label": "Schema + quote-ID + verbatim validation", "type": "security", "row": 2, "col": 1.5, "group": "trusted"},
+        {"id": "signoff", "label": "Clinician sign-off gate (reason for modify / override)", "type": "security", "row": 1, "col": 2.5, "group": "trusted"},
+        {"id": "gate", "label": "Prompt release gate (eval + approver not author)", "type": "security", "row": 3, "col": 1.5, "group": "trusted"},
+        {"id": "store", "label": "SQLite: cases, documents, append-only audit (6 years)", "type": "datastore", "row": 0, "col": 4, "group": "phi"},
+        {"id": "claude", "label": "Claude Messages API (claude-sonnet-5-5, BAA for PHI)", "type": "external_system", "row": 2, "col": 4, "group": "phi"}
+      ],
+      "edges": [
+        {"from": "docs", "to": "auth", "label": "POST /v1/cases"},
+        {"from": "auth", "to": "store", "label": "role-checked access"},
+        {"from": "auth", "to": "claude", "label": "documents as data", "tech": "TLS"},
+        {"from": "claude", "to": "llm_out", "label": "structured output", "kind": "async"},
+        {"from": "llm_out", "to": "validator", "label": "never trusted as-is"},
+        {"from": "validator", "to": "signoff", "label": "pending clinician review"},
+        {"from": "signoff", "to": "store", "label": "final decision + audit"},
+        {"from": "gate", "to": "validator", "label": "only approved prompt versions", "kind": "async"}
+      ]
+    }
+  ]
+}

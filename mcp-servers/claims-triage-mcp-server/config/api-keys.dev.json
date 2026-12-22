@@ -1,0 +1,54 @@
+{
+  "_comment": "DEV ONLY. Fictional keys for local Docker and tests; see README. Only SHA-256 hashes are stored.",
+  "users": [
+    {
+      "user_id": "u-adj-prop",
+      "name": "Property Adjuster",
+      "role": "adjuster",
+      "lobs": [
+        "property"
+      ],
+      "api_key_sha256": "436b25cc89bc1e5f35c5f3aa9208c1583f40a4885f530e9e307c85aa75f898f1"
+    },
+    {
+      "user_id": "u-adj-mar",
+      "name": "Marine Adjuster",
+      "role": "adjuster",
+      "lobs": [
+        "marine"
+      ],
+      "api_key_sha256": "ca6a653da17ccabf2e3cb5ae2da155f77104832d16a7c531f9e8b0c5316eaf37"
+    },
+    {
+      "user_id": "u-sadj-all",
+      "name": "Senior Adjuster (all lines)",
+      "role": "senior_adjuster",
+      "lobs": [
+        "property",
+        "liability",
+        "marine"
+      ],
+      "api_key_sha256": "fff3b826ebadf6bfe4c566b8a2802ae077cf21eb356e46f0e89d299b22f43ef1"
+    },
+    {
+      "user_id": "u-ro-prop",
+      "name": "Property Read-only Reviewer",
+      "role": "read_only",
+      "lobs": [
+        "property"
+      ],
+      "api_key_sha256": "2037dee1e38b7bd05ac444e7ddde35ba4f35f4514351561847594fddb576f4f8"
+    },
+    {
+      "user_id": "u-agent-triage",
+      "name": "Commercial-claims-triage agent system",
+      "role": "senior_adjuster",
+      "lobs": [
+        "property",
+        "liability",
+        "marine"
+      ],
+      "api_key_sha256": "a740560d662da68aaa9ff8fd6021f3072e015ce323e4950f94edb16f52784035"
+    }
+  ]
+}
