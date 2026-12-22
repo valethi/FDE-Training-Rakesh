@@ -1,0 +1,409 @@
+{
+  "title": "Care-Coordination Assistant – HLSA",
+  "pages": [
+    {
+      "id": "context",
+      "name": "1. System Context",
+      "kind": "graph",
+      "description": "Who uses the assistant and which systems it reaches through MCP (C4 level 1)",
+      "nodes": [
+        {"id": "coordinator", "label": "Care Coordinator", "type": "person", "row": 0, "col": 0},
+        {"id": "approver", "label": "Approver (senior coordinator / clinician)", "type": "person", "row": 1, "col": 0},
+        {"id": "compliance", "label": "Privacy / Compliance Officer", "type": "person", "row": 2, "col": 0},
+        {"id": "sec_eng", "label": "Security Engineer", "type": "person", "row": 3, "col": 0},
+        {"id": "integ_eng", "label": "Integration Engineer (FDE)", "type": "person", "row": 4, "col": 0},
+        {"id": "assistant", "label": "Care-Coordination Assistant (coordinator app + EHR, Scheduling, Care Actions MCP servers)", "type": "system", "row": 2, "col": 2},
+        {"id": "claude", "label": "Claude API (BAA in place)", "type": "external_system", "row": 0, "col": 4},
+        {"id": "idp", "label": "Identity provider (OAuth 2.1)", "type": "external_system", "row": 1, "col": 4},
+        {"id": "vault", "label": "Token vault", "type": "external_system", "row": 2, "col": 4},
+        {"id": "ehrs", "label": "EHR A / EHR B (read-only)", "type": "external_system", "row": 3, "col": 4},
+        {"id": "sched_sys", "label": "Scheduling systems ×3", "type": "external_system", "row": 4, "col": 4},
+        {"id": "referral", "label": "Referral platform", "type": "external_system", "row": 5, "col": 4}
+      ],
+      "edges": [
+        {"from": "coordinator", "to": "assistant", "label": "discharge follow-up"},
+        {"from": "approver", "to": "assistant", "label": "approve / reject proposals"},
+        {"from": "compliance", "to": "assistant", "label": "query audit log", "kind": "async"},
+        {"from": "sec_eng", "to": "assistant", "label": "vault, OAuth, rotation", "kind": "async"},
+        {"from": "integ_eng", "to": "assistant", "label": "adds source-system adapters", "kind": "async"},
+        {"from": "assistant", "to": "claude", "label": "tool-use loop", "tech": "HTTPS"},
+        {"from": "assistant", "to": "idp", "label": "validate tokens", "tech": "JWKS"},
+        {"from": "assistant", "to": "vault", "label": "per-user tokens"},
+        {"from": "assistant", "to": "ehrs", "label": "read summaries as user", "tech": "FHIR / vendor API"},
+        {"from": "assistant", "to": "sched_sys", "label": "search slots, book after approval"},
+        {"from": "assistant", "to": "referral", "label": "create referral after approval"}
+      ]
+    },
+    {
+      "id": "containers",
+      "name": "2. Container View",
+      "kind": "graph",
+      "description": "Host app and approver UI (not in this repo) use three MCP servers; writes run only after approval",
+      "groups": [
+        {"id": "sys", "label": "Care-Coordination Assistant", "style": "boundary"},
+        {"id": "host", "label": "Host apps (not in this repo)", "style": "layer", "parent": "sys"},
+        {"id": "servers", "label": "MCP servers (mcp-servers/care-coordination-mcp-server)", "style": "layer", "parent": "sys"}
+      ],
+      "nodes": [
+        {"id": "coordinator", "label": "Care Coordinator", "type": "person", "row": 1, "col": 0},
+        {"id": "approver", "label": "Approver (senior coordinator / clinician)", "type": "person", "row": 3, "col": 0},
+        {"id": "app", "label": "Coordinator app (MCP host, tool-call cap 25)", "type": "ui", "row": 1, "col": 1.5, "group": "host"},
+        {"id": "approver_ui", "label": "Approver UI", "type": "ui", "row": 3, "col": 1.5, "group": "host"},
+        {"id": "ehr_srv", "label": "EHR MCP server (read-only)", "type": "service", "tech": "TypeScript, MCP SDK v2", "row": 0, "col": 3, "group": "servers"},
+        {"id": "sched_srv", "label": "Scheduling MCP server (read-only)", "type": "service", "tech": "TypeScript, MCP SDK v2", "row": 1, "col": 3, "group": "servers"},
+        {"id": "care_srv", "label": "Care Actions MCP server (proposals only)", "type": "service", "tech": "TypeScript, MCP SDK v2", "row": 2, "col": 3, "group": "servers"},
+        {"id": "approval_api", "label": "Approval API (/approvals, care.approve)", "type": "security", "row": 3, "col": 3, "group": "servers"},
+        {"id": "audit", "label": "Audit logs (hash-chained, per server)", "type": "datastore", "row": 4, "col": 3, "group": "servers"},
+        {"id": "proposals", "label": "Proposal store", "type": "datastore", "row": 2, "col": 4, "group": "servers"},
+        {"id": "executor", "label": "Executor (approved writes, idempotency key)", "type": "service", "row": 3, "col": 4, "group": "servers"},
+        {"id": "claude", "label": "Claude API (BAA in place)", "type": "ai", "row": 6, "col": 1.5},
+        {"id": "idp", "label": "Identity provider (OAuth 2.1)", "type": "external_system", "row": 0, "col": 5.5},
+        {"id": "vault", "label": "Token vault", "type": "security", "row": 1, "col": 5.5},
+        {"id": "ehrs", "label": "EHR A / EHR B (read-only)", "type": "external_system", "row": 2, "col": 5.5},
+        {"id": "sched_sys", "label": "Scheduling systems ×3", "type": "external_system", "row": 3, "col": 5.5},
+        {"id": "referral", "label": "Referral platform", "type": "external_system", "row": 4, "col": 5.5}
+      ],
+      "edges": [
+        {"from": "coordinator", "to": "app", "label": "discharge follow-up"},
+        {"from": "app", "to": "claude", "label": "messages + tool definitions", "tech": "HTTPS"},
+        {"from": "app", "to": "ehr_srv", "label": "summary resource, prompt", "tech": "MCP, Bearer aud=EHR"},
+        {"from": "app", "to": "sched_srv", "label": "scheduling_find_slots", "tech": "MCP, Bearer aud=Scheduling"},
+        {"from": "app", "to": "care_srv", "label": "propose / get / list", "tech": "MCP, Bearer aud=Care Actions"},
+        {"from": "approver", "to": "approver_ui", "label": "decide"},
+        {"from": "approver_ui", "to": "approval_api", "label": "POST /approvals/{id}/decision", "tech": "HTTPS, care.approve"},
+        {"from": "care_srv", "to": "proposals", "label": "create pending"},
+        {"from": "approval_api", "to": "executor", "label": "approved proposal"},
+        {"from": "executor", "to": "proposals", "label": "executed / failed"},
+        {"from": "ehr_srv", "to": "ehrs", "label": "read as user"},
+        {"from": "sched_srv", "to": "sched_sys", "label": "search as user"},
+        {"from": "executor", "to": "sched_sys", "label": "book (idempotency key)"},
+        {"from": "executor", "to": "referral", "label": "create referral"},
+        {"from": "ehr_srv", "to": "vault", "label": "user credential", "kind": "async"},
+        {"from": "executor", "to": "vault", "label": "proposer credential", "kind": "async"},
+        {"from": "ehr_srv", "to": "idp", "label": "JWKS (all servers)", "kind": "async"},
+        {"from": "care_srv", "to": "audit", "label": "every call", "kind": "async"},
+        {"from": "approval_api", "to": "audit", "label": "decisions, executions", "kind": "async"}
+      ]
+    },
+    {
+      "id": "component",
+      "name": "3. Component – Request pipeline (all three servers)",
+      "kind": "graph",
+      "description": "What every MCP request passes through before and after it reaches a source system",
+      "groups": [
+        {"id": "proc", "label": "MCP server process", "style": "boundary"}
+      ],
+      "nodes": [
+        {"id": "client", "label": "MCP client (coordinator app)", "type": "external_system", "row": 1, "col": 0},
+        {"id": "host_check", "label": "Host / DNS-rebinding check", "type": "security", "row": 1, "col": 1, "group": "proc"},
+        {"id": "bearer", "label": "Bearer auth (audience, expiry, base scope)", "type": "security", "row": 1, "col": 2, "group": "proc"},
+        {"id": "factory", "label": "Per-request McpServer (principal bound, stateless)", "type": "service", "row": 1, "col": 3, "group": "proc"},
+        {"id": "run_tool", "label": "runTool: rate limit, tool scope, audit", "type": "security", "row": 1, "col": 4, "group": "proc"},
+        {"id": "resilience", "label": "callSourceSystem: 10 s timeout, ≤3 retries with jitter", "type": "service", "row": 1, "col": 5, "group": "proc"},
+        {"id": "audit", "label": "Audit log (hash chain, secrets redacted)", "type": "datastore", "row": 0, "col": 4, "group": "proc"},
+        {"id": "sanitize", "label": "Sanitiser: strip control/bidi, untrusted-data fence, injection flag", "type": "security", "row": 2, "col": 5, "group": "proc"},
+        {"id": "minimize", "label": "toSummary: minimum-necessary fields", "type": "security", "row": 2, "col": 4, "group": "proc"},
+        {"id": "fit", "label": "fitToLimit: size cap, markdown or json", "type": "service", "row": 2, "col": 3, "group": "proc"},
+        {"id": "idp", "label": "Identity provider (OAuth 2.1)", "type": "external_system", "row": 3.5, "col": 2},
+        {"id": "vault", "label": "Token vault", "type": "security", "row": 3.5, "col": 4},
+        {"id": "source", "label": "Source systems (mock adapters in R1)", "type": "external_system", "row": 1, "col": 6.5}
+      ],
+      "edges": [
+        {"from": "client", "to": "host_check", "label": "POST /mcp", "tech": "Streamable HTTP"},
+        {"from": "host_check", "to": "bearer"},
+        {"from": "bearer", "to": "idp", "label": "verify signature", "kind": "async"},
+        {"from": "bearer", "to": "factory", "label": "principal, scopes"},
+        {"from": "factory", "to": "run_tool", "label": "tool / resource call"},
+        {"from": "run_tool", "to": "audit", "label": "one record per call", "kind": "async"},
+        {"from": "run_tool", "to": "vault", "label": "user credential"},
+        {"from": "run_tool", "to": "resilience"},
+        {"from": "resilience", "to": "source", "label": "as the user"},
+        {"from": "resilience", "to": "sanitize", "label": "raw result"},
+        {"from": "sanitize", "to": "minimize", "label": "clean text"},
+        {"from": "minimize", "to": "fit", "label": "summary"},
+        {"from": "fit", "to": "client", "label": "tool result (isError on failure)"}
+      ]
+    },
+    {
+      "id": "seq-main",
+      "name": "4. Sequence – Discharge follow-up to pending proposal",
+      "kind": "sequence",
+      "participants": [
+        {"id": "Coord", "label": "Care Coordinator", "type": "person"},
+        {"id": "App", "label": "Coordinator app (MCP host)", "type": "ui"},
+        {"id": "Claude", "label": "Claude API", "type": "ai"},
+        {"id": "EHR", "label": "EHR MCP server", "type": "service"},
+        {"id": "Sched", "label": "Scheduling MCP server", "type": "service"},
+        {"id": "Care", "label": "Care Actions MCP server", "type": "service"},
+        {"id": "Src", "label": "Source systems", "type": "external_system"}
+      ],
+      "messages": [
+        {"from": "Coord", "to": "App", "label": "Start discharge follow-up for P-2001"},
+        {"from": "App", "to": "EHR", "label": "prompts/get discharge_followup"},
+        {"from": "EHR", "to": "Src", "label": "getRecord in EHR A and EHR B as the coordinator"},
+        {"from": "Src", "to": "EHR", "label": "record found in EHR B", "kind": "return"},
+        {"from": "EHR", "to": "App", "label": "procedure + summary resource (minimum necessary, untrusted fenced)", "kind": "return"},
+        {"from": "App", "to": "Claude", "label": "messages + tool definitions"},
+        {"from": "Claude", "to": "App", "label": "tool_use scheduling_find_slots", "kind": "return"},
+        {"from": "App", "to": "Sched", "label": "scheduling_find_slots(cardiology, tomorrow to due-by)"},
+        {"from": "Sched", "to": "Src", "label": "search SCHED_1..3 in parallel as the coordinator"},
+        {"from": "Src", "to": "Sched", "label": "open slots", "kind": "return"},
+        {"from": "Sched", "to": "App", "label": "merged slots tagged with source_system", "kind": "return"},
+        {"from": "App", "to": "Claude", "label": "tool_result"},
+        {"from": "App", "to": "Coord", "label": "Plan: one line per follow-up"},
+        {"from": "Coord", "to": "App", "label": "Confirm plan", "kind": "return"},
+        {"from": "App", "to": "Care", "label": "care_propose_booking(slot, rationale, idempotency_key)"},
+        {"from": "Care", "to": "Care", "label": "check patient access, slot open, no clash"},
+        {"from": "Care", "to": "App", "label": "PR-xxxx pending approval", "kind": "return"},
+        {"from": "App", "to": "Coord", "label": "Awaiting approval"}
+      ],
+      "fragments": [
+        {"kind": "loop", "label": "each follow-up, tool-call cap 25 per task", "start": 5, "end": 11}
+      ],
+      "notes": [
+        {"over": ["App", "EHR"], "text": "Every MCP call: bearer token validated, audit record written", "at": 1}
+      ],
+      "autonumber": true
+    },
+    {
+      "id": "seq-approval",
+      "name": "5. Sequence – Approval and execution",
+      "kind": "sequence",
+      "participants": [
+        {"id": "Appr", "label": "Approver", "type": "person"},
+        {"id": "UI", "label": "Approver UI", "type": "ui"},
+        {"id": "API", "label": "Approval API", "type": "security"},
+        {"id": "Store", "label": "Proposal store", "type": "datastore"},
+        {"id": "Exec", "label": "Executor", "type": "service"},
+        {"id": "Vault", "label": "Token vault", "type": "security"},
+        {"id": "Sched", "label": "Scheduling system", "type": "external_system"},
+        {"id": "Audit", "label": "Audit log", "type": "datastore"}
+      ],
+      "messages": [
+        {"from": "Appr", "to": "UI", "label": "Open approval queue"},
+        {"from": "UI", "to": "API", "label": "GET /approvals?status=pending"},
+        {"from": "API", "to": "Store", "label": "list pending"},
+        {"from": "Store", "to": "API", "label": "pending proposals", "kind": "return"},
+        {"from": "API", "to": "UI", "label": "proposals with rationale", "kind": "return"},
+        {"from": "Appr", "to": "UI", "label": "Approve PR-xxxx"},
+        {"from": "UI", "to": "API", "label": "POST /approvals/PR-xxxx/decision approve"},
+        {"from": "API", "to": "API", "label": "not the proposer, status pending"},
+        {"from": "API", "to": "Store", "label": "compare-and-set pending to approved"},
+        {"from": "API", "to": "Audit", "label": "approval.approve with approver", "kind": "async"},
+        {"from": "API", "to": "Exec", "label": "execute approved proposal"},
+        {"from": "Exec", "to": "Vault", "label": "proposer's credential for SCHED_n"},
+        {"from": "Exec", "to": "Sched", "label": "book(slot, idempotency_key)"},
+        {"from": "Sched", "to": "Exec", "label": "confirmation_id", "kind": "return"},
+        {"from": "Exec", "to": "Store", "label": "approved to executed"},
+        {"from": "Exec", "to": "Audit", "label": "execute.book executed", "kind": "async"},
+        {"from": "API", "to": "UI", "label": "executed with confirmation", "kind": "return"}
+      ],
+      "fragments": [
+        {"kind": "opt", "label": "timeout or 5xx: retry up to 3 with the same key, no duplicate", "start": 12, "end": 13}
+      ],
+      "notes": [
+        {"over": ["Exec", "Vault"], "text": "Write runs as the proposing coordinator, never a service account", "at": 11}
+      ],
+      "autonumber": true
+    },
+    {
+      "id": "seq-exception",
+      "name": "6. Sequence – Failures and refusals",
+      "kind": "sequence",
+      "participants": [
+        {"id": "App", "label": "Coordinator app (MCP host)", "type": "ui"},
+        {"id": "EHR", "label": "EHR MCP server", "type": "service"},
+        {"id": "Sched", "label": "Scheduling MCP server", "type": "service"},
+        {"id": "Care", "label": "Care Actions MCP server", "type": "service"},
+        {"id": "API", "label": "Approval API", "type": "security"},
+        {"id": "Src", "label": "Source systems", "type": "external_system"},
+        {"id": "Audit", "label": "Audit log", "type": "datastore"}
+      ],
+      "messages": [
+        {"from": "App", "to": "EHR", "label": "request with expired token"},
+        {"from": "EHR", "to": "App", "label": "401 invalid_token + WWW-Authenticate, no action", "kind": "return"},
+        {"from": "App", "to": "EHR", "label": "ehr_get_patient_summary P-1001 as coord.bob"},
+        {"from": "EHR", "to": "Src", "label": "getRecord as coord.bob"},
+        {"from": "Src", "to": "EHR", "label": "403 forbidden", "kind": "return"},
+        {"from": "EHR", "to": "Audit", "label": "denied", "kind": "async"},
+        {"from": "EHR", "to": "App", "label": "isError access_denied, no data", "kind": "return"},
+        {"from": "App", "to": "Sched", "label": "scheduling_find_slots"},
+        {"from": "Sched", "to": "Src", "label": "SCHED_2 returns 503: 10 s timeout, 3 retries with jitter"},
+        {"from": "Src", "to": "Sched", "label": "still failing", "kind": "return"},
+        {"from": "Sched", "to": "App", "label": "slots from SCHED_1 and SCHED_3, unavailable_systems SCHED_2", "kind": "return"},
+        {"from": "App", "to": "EHR", "label": "read summary of P-2001"},
+        {"from": "EHR", "to": "App", "label": "notes fenced as untrusted, injection_suspected true", "kind": "return"},
+        {"from": "API", "to": "API", "label": "approver is the proposer: refused"},
+        {"from": "API", "to": "Audit", "label": "self-approval refused", "kind": "async"},
+        {"from": "API", "to": "Audit", "label": "approval.reject with reason", "kind": "async"},
+        {"from": "App", "to": "Care", "label": "care_get_proposal"},
+        {"from": "Care", "to": "App", "label": "rejected with reason, not executed", "kind": "return"}
+      ],
+      "fragments": [
+        {"kind": "opt", "label": "expired or invalid token", "start": 0, "end": 1},
+        {"kind": "opt", "label": "user has no access to the patient", "start": 2, "end": 6},
+        {"kind": "opt", "label": "one scheduling system failing", "start": 7, "end": 10},
+        {"kind": "opt", "label": "prompt injection in EHR text", "start": 11, "end": 12},
+        {"kind": "opt", "label": "self-approval attempt", "start": 13, "end": 14},
+        {"kind": "opt", "label": "approver rejects", "start": 15, "end": 17}
+      ],
+      "notes": [
+        {"over": ["App", "EHR"], "text": "No book is proposed because of injected text: proposals need the coordinator's confirmation and an approver", "at": 13}
+      ],
+      "autonumber": true
+    },
+    {
+      "id": "data-model",
+      "name": "7. Data Model",
+      "kind": "er",
+      "nodes": [
+        {"id": "PatientSummary", "row": 0, "col": 0, "attributes": [
+          {"name": "patient_id", "type": "string", "key": "PK"},
+          "source_ehr string", "name string", "admission_date date", "discharge_date date",
+          "admission_reason string", "discharge_diagnoses json", "primary_care_provider string",
+          "attending_physician string", "discharge_notes text", "injection_suspected boolean"
+        ]},
+        {"id": "FollowUpInstruction", "row": 0, "col": 1.5, "attributes": [
+          {"name": "patient_id", "type": "string", "key": "FK"},
+          "kind string", "service string", "within_days int", "due_by date", "note text"
+        ]},
+        {"id": "Slot", "row": 0, "col": 3, "attributes": [
+          {"name": "slot_id", "type": "string", "key": "PK"},
+          "source_system string", "specialty string", "provider string", "location string",
+          "start_time datetime", "end_time datetime", "appointment_type string"
+        ]},
+        {"id": "Proposal", "row": 2.5, "col": 1.5, "attributes": [
+          {"name": "proposal_id", "type": "string", "key": "PK"},
+          {"name": "patient_id", "type": "string", "key": "FK"},
+          {"name": "slot_id", "type": "string", "key": "FK"},
+          {"name": "idempotency_key", "type": "string", "key": "UK"},
+          "kind string", "status string", "service string", "urgency string", "rationale string",
+          "proposed_by string", "approver string", "decided_at datetime", "decision_reason string",
+          "executed_at datetime", "confirmation_id string", "referral_id string", "failure_reason string"
+        ]},
+        {"id": "Principal", "row": 2.5, "col": 3, "attributes": [
+          {"name": "user_id", "type": "string", "key": "PK"},
+          "client_id string", "scopes json"
+        ]},
+        {"id": "AuditRecord", "row": 5, "col": 1.5, "attributes": [
+          {"name": "id", "type": "string", "key": "PK"},
+          {"name": "user_id", "type": "string", "key": "FK"},
+          "server string", "client_id string", "action string", "patient_id string", "inputs json",
+          "approver string", "status string", "result_summary string", "ts datetime",
+          "prev_hash string", "hash string"
+        ]},
+        {"id": "OAuthToken", "row": 5, "col": 3, "attributes": [
+          {"name": "user_id", "type": "string", "key": "FK"},
+          "system string", "scope string", "expires_at datetime"
+        ]}
+      ],
+      "edges": [
+        {"from": "PatientSummary", "to": "FollowUpInstruction", "cardinality": "||--o{", "label": "requires"},
+        {"from": "PatientSummary", "to": "Proposal", "cardinality": "||--o{", "label": "subject of"},
+        {"from": "Slot", "to": "Proposal", "cardinality": "|o--o{", "label": "held by"},
+        {"from": "Principal", "to": "Proposal", "cardinality": "||--o{", "label": "proposes / approves"},
+        {"from": "Principal", "to": "AuditRecord", "cardinality": "||--o{", "label": "performs"},
+        {"from": "Principal", "to": "OAuthToken", "cardinality": "||--o{", "label": "holds (vault only)"}
+      ]
+    },
+    {
+      "id": "lifecycle",
+      "name": "8. Proposal Lifecycle",
+      "kind": "state",
+      "description": "Statuses from requirements §11: pending, approved, rejected, executed, failed",
+      "nodes": [
+        {"id": "s0", "type": "start", "row": 1, "col": 0},
+        {"id": "Pending", "label": "pending", "type": "state", "row": 1, "col": 1},
+        {"id": "Approved", "label": "approved", "type": "state", "row": 0, "col": 2.5},
+        {"id": "Rejected", "label": "rejected", "type": "state", "row": 2, "col": 2.5},
+        {"id": "Executed", "label": "executed", "type": "state", "row": 0, "col": 4},
+        {"id": "Failed", "label": "failed", "type": "state", "row": 1, "col": 4},
+        {"id": "s1", "type": "end", "row": 1, "col": 5.5}
+      ],
+      "edges": [
+        {"from": "s0", "to": "Pending", "label": "care_propose_booking / referral"},
+        {"from": "Pending", "to": "Pending", "label": "same idempotency key: replayed"},
+        {"from": "Pending", "to": "Approved", "label": "approver approves (not the proposer)"},
+        {"from": "Pending", "to": "Rejected", "label": "approver rejects with reason"},
+        {"from": "Approved", "to": "Executed", "label": "source system confirms"},
+        {"from": "Approved", "to": "Failed", "label": "retries exhausted"},
+        {"from": "Executed", "to": "s1"},
+        {"from": "Failed", "to": "s1"},
+        {"from": "Rejected", "to": "s1"}
+      ]
+    },
+    {
+      "id": "deployment",
+      "name": "9. Deployment View",
+      "kind": "graph",
+      "description": "Local Docker for development (mock systems); production target is proposed",
+      "groups": [
+        {"id": "local", "label": "Developer machine: Docker", "style": "network"},
+        {"id": "prod", "label": "Production target (proposed, HIPAA-eligible cloud)", "style": "cloud"},
+        {"id": "prodnet", "label": "Private network (proposed)", "style": "network", "parent": "prod"}
+      ],
+      "nodes": [
+        {"id": "dev_client", "label": "Claude Code / MCP Inspector", "type": "ui", "row": 0, "col": 0},
+        {"id": "dev_container", "label": "Container: all 3 MCP servers in one process (ports 3101-3103), mock systems", "type": "service", "tech": "node:22-slim", "row": 1, "col": 1.5, "group": "local"},
+        {"id": "dev_audit", "label": "Volume: audit JSONL", "type": "datastore", "row": 2, "col": 1.5, "group": "local"},
+        {"id": "gateway", "label": "TLS gateway (HTTPS, ALLOWED_HOSTS)", "type": "security", "row": 1, "col": 3.5, "group": "prod"},
+        {"id": "pods", "label": "One deployment per server: ehr, scheduling, care-actions", "type": "service", "row": 1, "col": 5, "group": "prodnet"},
+        {"id": "db", "label": "Proposal DB (unique proposer + key)", "type": "datastore", "row": 0, "col": 5, "group": "prodnet"},
+        {"id": "worm", "label": "Audit WORM store (6 years)", "type": "datastore", "row": 2, "col": 5, "group": "prodnet"},
+        {"id": "idp", "label": "Identity provider (OAuth 2.1)", "type": "external_system", "row": 0, "col": 7},
+        {"id": "vault", "label": "Token vault", "type": "security", "row": 1, "col": 7},
+        {"id": "sources", "label": "EHR A / EHR B, Scheduling ×3, Referral platform", "type": "external_system", "row": 2, "col": 7}
+      ],
+      "edges": [
+        {"from": "dev_client", "to": "dev_container", "label": "MCP over HTTP", "tech": "Bearer dev token"},
+        {"from": "dev_container", "to": "dev_audit", "label": "append"},
+        {"from": "gateway", "to": "pods", "label": "HTTPS to /mcp"},
+        {"from": "pods", "to": "db", "label": "proposals"},
+        {"from": "pods", "to": "worm", "label": "audit records", "kind": "async"},
+        {"from": "pods", "to": "idp", "label": "JWKS", "kind": "async"},
+        {"from": "pods", "to": "vault", "label": "per-user tokens"},
+        {"from": "pods", "to": "sources", "label": "FHIR / vendor APIs"}
+      ]
+    },
+    {
+      "id": "security",
+      "name": "10. Security & Trust Boundaries",
+      "kind": "graph",
+      "description": "Untrusted inputs, enforcement points and the PHI zone",
+      "groups": [
+        {"id": "untrusted", "label": "Untrusted inputs", "style": "zone"},
+        {"id": "trusted", "label": "MCP server trust zone", "style": "zone"},
+        {"id": "phi", "label": "PHI zone (BAA required)", "style": "zone"}
+      ],
+      "nodes": [
+        {"id": "approver", "label": "Approver (senior coordinator / clinician)", "type": "person", "row": 3.5, "col": 0},
+        {"id": "client", "label": "MCP client (coordinator app + Claude)", "type": "external_system", "row": 1, "col": 0, "group": "untrusted"},
+        {"id": "ehr_text", "label": "EHR free text (may contain injection)", "type": "note", "row": 2, "col": 0, "group": "untrusted"},
+        {"id": "bearer", "label": "Bearer auth (audience-bound, expiry)", "type": "security", "row": 1, "col": 1.5, "group": "trusted"},
+        {"id": "scopes", "label": "Scope + allowlist (strict schemas)", "type": "security", "row": 1, "col": 2.5, "group": "trusted"},
+        {"id": "rate", "label": "Per-user rate limit", "type": "security", "row": 0, "col": 2.5, "group": "trusted"},
+        {"id": "sanitize", "label": "Sanitiser + untrusted-data fence", "type": "security", "row": 2, "col": 2.5, "group": "trusted"},
+        {"id": "gate", "label": "Approval gate (no self-approval, not an MCP tool)", "type": "security", "row": 3, "col": 1.5, "group": "trusted"},
+        {"id": "audit", "label": "Audit log (hash chain, redaction)", "type": "datastore", "row": 3, "col": 2.5, "group": "trusted"},
+        {"id": "vault", "label": "Token vault (credentials serialise as REDACTED)", "type": "security", "row": 0, "col": 4, "group": "phi"},
+        {"id": "ehrs", "label": "EHR A / EHR B (read-only)", "type": "external_system", "row": 1, "col": 4, "group": "phi"},
+        {"id": "writes", "label": "Scheduling ×3 / Referral platform", "type": "external_system", "row": 2, "col": 4, "group": "phi"},
+        {"id": "claude", "label": "Claude API (BAA)", "type": "external_system", "row": 3, "col": 4, "group": "phi"}
+      ],
+      "edges": [
+        {"from": "client", "to": "bearer", "label": "MCP requests", "tech": "HTTPS + OAuth 2.1"},
+        {"from": "bearer", "to": "scopes", "label": "principal"},
+        {"from": "scopes", "to": "rate"},
+        {"from": "scopes", "to": "ehrs", "label": "per-user token"},
+        {"from": "scopes", "to": "vault", "label": "fetch at execution", "kind": "async"},
+        {"from": "ehr_text", "to": "sanitize", "label": "raw text", "kind": "data"},
+        {"from": "sanitize", "to": "client", "label": "fenced, flagged"},
+        {"from": "approver", "to": "gate", "label": "care.approve"},
+        {"from": "gate", "to": "writes", "label": "approved only, idempotency key"},
+        {"from": "gate", "to": "audit", "label": "decision + approver", "kind": "async"},
+        {"from": "scopes", "to": "audit", "label": "every call", "kind": "async"},
+        {"from": "client", "to": "claude", "label": "prompts with PHI", "kind": "async"}
+      ]
+    }
+  ]
+}

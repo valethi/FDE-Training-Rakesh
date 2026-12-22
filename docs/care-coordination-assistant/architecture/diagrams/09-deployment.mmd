@@ -1,0 +1,33 @@
+---
+title: 9. Deployment View
+---
+flowchart LR
+  dev_client["Claude Code / MCP Inspector"]:::t_ui
+  idp["Identity provider (OAuth 2.1)"]:::t_external_system
+  vault["Token vault"]:::t_security
+  sources["EHR A / EHR B, Scheduling ×3, Referral platform"]:::t_external_system
+  subgraph local["Developer machine: Docker"]
+    dev_container["Container: all 3 MCP servers in one process (ports 3101-3103), mock systems<br/>[node:22-slim]"]:::t_service
+    dev_audit[("Volume: audit JSONL")]:::t_datastore
+  end
+  subgraph prod["Production target (proposed, HIPAA-eligible cloud)"]
+    subgraph prodnet["Private network (proposed)"]
+      pods["One deployment per server: ehr, scheduling, care-actions"]:::t_service
+      db[("Proposal DB (unique proposer + key)")]:::t_datastore
+      worm[("Audit WORM store (6 years)")]:::t_datastore
+    end
+    gateway["TLS gateway (HTTPS, ALLOWED_HOSTS)"]:::t_security
+  end
+  dev_client -->|"MCP over HTTP [Bearer dev token]"| dev_container
+  dev_container -->|"append"| dev_audit
+  gateway -->|"HTTPS to /mcp"| pods
+  pods -->|"proposals"| db
+  pods -.->|"audit records"| worm
+  pods -.->|"JWKS"| idp
+  pods -->|"per-user tokens"| vault
+  pods -->|"FHIR / vendor APIs"| sources
+  classDef t_datastore fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_security fill:#f8cecc,stroke:#b85450,color:#000
+  classDef t_service fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_ui fill:#ffe6cc,stroke:#d79b00,color:#000

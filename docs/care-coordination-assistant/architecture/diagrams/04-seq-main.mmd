@@ -1,0 +1,33 @@
+---
+title: 4. Sequence – Discharge follow-up to pending proposal
+---
+sequenceDiagram
+  autonumber
+  actor Coord as Care Coordinator
+  participant App as Coordinator app (MCP host)
+  participant Claude as Claude API
+  participant EHR as EHR MCP server
+  participant Sched as Scheduling MCP server
+  participant Care as Care Actions MCP server
+  participant Src as Source systems
+  Coord->>App: Start discharge follow-up for P-2001
+  Note over App,EHR: Every MCP call: bearer token validated, audit record written
+  App->>EHR: prompts/get discharge_followup
+  EHR->>Src: getRecord in EHR A and EHR B as the coordinator
+  Src-->>EHR: record found in EHR B
+  EHR-->>App: procedure + summary resource (minimum necessary, untrusted fenced)
+  loop each follow-up, tool-call cap 25 per task
+  App->>Claude: messages + tool definitions
+  Claude-->>App: tool_use scheduling_find_slots
+  App->>Sched: scheduling_find_slots(cardiology, tomorrow to due-by)
+  Sched->>Src: search SCHED_1..3 in parallel as the coordinator
+  Src-->>Sched: open slots
+  Sched-->>App: merged slots tagged with source_system
+  App->>Claude: tool_result
+  end
+  App->>Coord: Plan: one line per follow-up
+  Coord-->>App: Confirm plan
+  App->>Care: care_propose_booking(slot, rationale, idempotency_key)
+  Care->>Care: check patient access, slot open, no clash
+  Care-->>App: PR-xxxx pending approval
+  App->>Coord: Awaiting approval

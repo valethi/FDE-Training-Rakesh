@@ -1,0 +1,86 @@
+---
+title: 7. Data Model
+---
+erDiagram
+  PatientSummary {
+    string patient_id PK
+    string source_ehr
+    string name
+    date admission_date
+    date discharge_date
+    string admission_reason
+    json discharge_diagnoses
+    string primary_care_provider
+    string attending_physician
+    text discharge_notes
+    boolean injection_suspected
+  }
+  FollowUpInstruction {
+    string patient_id FK
+    string kind
+    string service
+    int within_days
+    date due_by
+    text note
+  }
+  Slot {
+    string slot_id PK
+    string source_system
+    string specialty
+    string provider
+    string location
+    datetime start_time
+    datetime end_time
+    string appointment_type
+  }
+  Proposal {
+    string proposal_id PK
+    string patient_id FK
+    string slot_id FK
+    string idempotency_key UK
+    string kind
+    string status
+    string service
+    string urgency
+    string rationale
+    string proposed_by
+    string approver
+    datetime decided_at
+    string decision_reason
+    datetime executed_at
+    string confirmation_id
+    string referral_id
+    string failure_reason
+  }
+  Principal {
+    string user_id PK
+    string client_id
+    json scopes
+  }
+  AuditRecord {
+    string id PK
+    string user_id FK
+    string server
+    string client_id
+    string action
+    string patient_id
+    json inputs
+    string approver
+    string status
+    string result_summary
+    datetime ts
+    string prev_hash
+    string hash
+  }
+  OAuthToken {
+    string user_id FK
+    string system
+    string scope
+    datetime expires_at
+  }
+  PatientSummary ||--o{ FollowUpInstruction : "requires"
+  PatientSummary ||--o{ Proposal : "subject of"
+  Slot |o--o{ Proposal : "held by"
+  Principal ||--o{ Proposal : "proposes / approves"
+  Principal ||--o{ AuditRecord : "performs"
+  Principal ||--o{ OAuthToken : "holds (vault only)"

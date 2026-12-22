@@ -1,0 +1,18 @@
+---
+title: 8. Proposal Lifecycle
+---
+stateDiagram-v2
+  state "pending" as Pending
+  state "approved" as Approved
+  state "rejected" as Rejected
+  state "executed" as Executed
+  state "failed" as Failed
+  [*] --> Pending : care_propose_booking / referral
+  Pending --> Pending : same idempotency key: replayed
+  Pending --> Approved : approver approves (not the proposer)
+  Pending --> Rejected : approver rejects with reason
+  Approved --> Executed : source system confirms
+  Approved --> Failed : retries exhausted
+  Executed --> [*]
+  Failed --> [*]
+  Rejected --> [*]
