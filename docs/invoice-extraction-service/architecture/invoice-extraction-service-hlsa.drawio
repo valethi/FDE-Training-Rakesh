@@ -1,0 +1,899 @@
+<mxfile host="app.diagrams.net" agent="hlsa-generator" type="device">
+  <diagram id="page-context" name="1. System Context">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p0-title" value="&lt;b&gt;1. System Context&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;Who uses the service and what it talks to (C4 level 1)&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=top;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="40" y="0" width="900" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-n-operator" value="AP / Finance Operator" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="127" y="90" width="40" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-n-reviewer" value="Human Reviewer" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="127" y="240" width="40" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-n-cost_owner" value="Finance / Cost Owner" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="127" y="390" width="40" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-n-developer" value="Developer / FDE" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="127" y="540" width="40" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-n-integrator" value="Integrating system (HTTP client)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#999999;strokeColor=#6b6b6b;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="62" y="690" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-n-ies" value="Invoice Extraction Service" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1168bd;strokeColor=#0b4884;fontColor=#ffffff;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="522" y="390" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-n-claude" value="Claude Messages API (claude-sonnet-5-5)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#999999;strokeColor=#6b6b6b;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="982" y="240" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-n-erp" value="ERP / payment workflow (out of scope)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#999999;strokeColor=#6b6b6b;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="982" y="540" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e0" value="runs a folder of invoices&lt;br&gt;[CLI]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p0-n-operator" target="p0-n-ies">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e1" value="needs_review records" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;dashed=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p0-n-ies" target="p0-n-reviewer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e2" value="cost summary" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;dashed=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p0-n-ies" target="p0-n-cost_owner">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e3" value="configures model, prices, TOL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p0-n-developer" target="p0-n-ies">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e4" value="POST one invoice&lt;br&gt;[HTTP (stretch)]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p0-n-integrator" target="p0-n-ies">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e5" value="extract via record_invoice tool&lt;br&gt;[HTTPS, Anthropic SDK]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p0-n-ies" target="p0-n-claude">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-e6" value="validated records (future)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;dashed=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p0-n-ies" target="p0-n-erp">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-legend" value="&lt;b&gt;Legend&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="1212" y="40" width="150" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-lg-person" value="" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="1212" y="68" width="20" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-lgt-person" value="person" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1256" y="68" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-lg-external_system" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#999999;strokeColor=#6b6b6b;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="1212" y="102" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-lgt-external_system" value="external system" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1256" y="102" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-lg-system" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#1168bd;strokeColor=#0b4884;fontColor=#ffffff;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="1212" y="136" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p0-lgt-system" value="system" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1256" y="136" width="120" height="22" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-containers" name="2. Container View">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p1-title" value="&lt;b&gt;2. Container View&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;One Python package with two entry points (CLI, HTTP) over the same extraction pipeline&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=top;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="40" y="0" width="900" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-g-svc" value="Invoice Extraction Service (Python package)" style="rounded=1;whiteSpace=wrap;html=1;dashed=1;fillColor=none;strokeColor=#1168bd;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontColor=#1168bd;" parent="1" vertex="1">
+          <mxGeometry x="270" y="60" width="1134" height="667" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-n-operator" value="AP / Finance Operator" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="127" y="110" width="40" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-n-integrator" value="Integrating system (HTTP client)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#999999;strokeColor=#6b6b6b;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="62" y="410" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-n-cli" value="CLI (run, summary)&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;[argparse]&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" parent="1" vertex="1">
+          <mxGeometry x="292" y="110" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-n-api" value="HTTP API (POST /v1/invoices/extract)&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;[FastAPI (stretch)]&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" parent="1" vertex="1">
+          <mxGeometry x="292" y="410" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-n-ingest" value="Ingestion (magic-byte type check, size limit)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="522" y="260" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-n-extractor" value="Extractor (attempt loop, max 1 retry)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="752" y="260" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-n-client" value="Claude client (request builder, cache_control, fallbacks)&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;[anthropic SDK]&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="752" y="110" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-n-validator" value="Validator (Pydantic + rules + normalisation)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="752" y="410" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-n-router" value="valid?" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" parent="1" vertex="1">
+          <mxGeometry x="997" y="405" width="140" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-n-meter" value="Usage &amp;amp; cost meter" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="982" y="110" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-n-prices" value="Config: model, effort, prices, TOL" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#fff2cc;strokeColor=#d6b656;" parent="1" vertex="1">
+          <mxGeometry x="1212" y="110" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-n-valid_out" value="valid.jsonl" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#fff2cc;strokeColor=#d6b656;" parent="1" vertex="1">
+          <mxGeometry x="1212" y="335" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-n-review_out" value="needs_review.jsonl" style="shape=process;whiteSpace=wrap;html=1;backgroundOutline=1;fillColor=#e1d5e7;strokeColor=#9673a6;" parent="1" vertex="1">
+          <mxGeometry x="1212" y="485" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-n-usage_out" value="usage.jsonl + summary.json" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#fff2cc;strokeColor=#d6b656;" parent="1" vertex="1">
+          <mxGeometry x="982" y="635" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-n-claude" value="Claude Messages API (claude-sonnet-5-5)" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;size=0.15;fillColor=#d5e8d4;strokeColor=#82b366;" parent="1" vertex="1">
+          <mxGeometry x="1557" y="110" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-n-reviewer" value="Human Reviewer" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="1622" y="485" width="40" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e0" value="input folder" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p1-n-operator" target="p1-n-cli">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e1" value="multipart file&lt;br&gt;[HTTPS + X-API-Key]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p1-n-integrator" target="p1-n-api">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e2" value="each file" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p1-n-cli" target="p1-n-ingest">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e3" value="one file" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p1-n-api" target="p1-n-ingest">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e4" value="supported file" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p1-n-ingest" target="p1-n-extractor">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e5" value="unsupported_input" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;dashed=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p1-n-ingest" target="p1-n-review_out">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e6" value="attempt 1, 2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p1-n-extractor" target="p1-n-client">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e7" value="messages.create&lt;br&gt;[HTTPS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p1-n-client" target="p1-n-claude">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e8" value="usage per call" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p1-n-client" target="p1-n-meter">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e9" value="price lookup" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p1-n-meter" target="p1-n-prices">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e10" value="tool_use.input" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p1-n-extractor" target="p1-n-validator">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e11" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p1-n-validator" target="p1-n-router">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e12" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p1-n-router" target="p1-n-valid_out">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e13" value="no, after 1 retry" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;dashed=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p1-n-router" target="p1-n-review_out">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e14" value="per call + run summary" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;dashed=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p1-n-meter" target="p1-n-usage_out">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-e15" value="errors, raw response, request ID" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;dashed=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p1-n-review_out" target="p1-n-reviewer">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-legend" value="&lt;b&gt;Legend&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="1787" y="40" width="150" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lg-person" value="" style="shape=umlActor;verticalLabelPosition=bottom;verticalAlign=top;html=1;outlineConnect=0;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="1787" y="68" width="20" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lgt-person" value="person" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1831" y="68" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lg-external_system" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#999999;strokeColor=#6b6b6b;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="1787" y="102" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lgt-external_system" value="external system" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1831" y="102" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lg-ui" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#ffe6cc;strokeColor=#d79b00;" parent="1" vertex="1">
+          <mxGeometry x="1787" y="136" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lgt-ui" value="ui" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1831" y="136" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lg-service" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="1787" y="170" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lgt-service" value="service" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1831" y="170" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lg-security" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="1787" y="204" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lgt-security" value="security" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1831" y="204" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lg-decision" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" parent="1" vertex="1">
+          <mxGeometry x="1787" y="238" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lgt-decision" value="decision" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1831" y="238" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lg-datastore" value="" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#fff2cc;strokeColor=#d6b656;" parent="1" vertex="1">
+          <mxGeometry x="1787" y="272" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lgt-datastore" value="datastore" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1831" y="272" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lg-queue" value="" style="shape=process;whiteSpace=wrap;html=1;backgroundOutline=1;fillColor=#e1d5e7;strokeColor=#9673a6;" parent="1" vertex="1">
+          <mxGeometry x="1787" y="306" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lgt-queue" value="queue" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1831" y="306" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lg-ai" value="" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;size=0.15;fillColor=#d5e8d4;strokeColor=#82b366;" parent="1" vertex="1">
+          <mxGeometry x="1787" y="340" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p1-lgt-ai" value="ai" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1831" y="340" width="120" height="22" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-component" name="3. Component – Extraction attempt">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p2-title" value="&lt;b&gt;3. Component – Extraction attempt&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;What one attempt sends and how its result is checked&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=top;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="40" y="0" width="900" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-g-req" value="Request (cached prefix first)" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=none;strokeColor=#999999;verticalAlign=top;align=left;spacingLeft=8;fontStyle=2;" parent="1" vertex="1">
+          <mxGeometry x="40" y="60" width="214" height="597" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-g-chk" value="Checks after the response" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;fillColor=none;strokeColor=#999999;verticalAlign=top;align=left;spacingLeft=8;fontStyle=2;" parent="1" vertex="1">
+          <mxGeometry x="730" y="60" width="214" height="592" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n-tools" value="record_invoice tool (strict schema)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="62" y="110" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n-system" value="System prompt (null, never guess) + cache_control" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="62" y="260" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n-content" value="Invoice as document (PDF) or image (scan)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="62" y="410" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n-choice" value="tool_choice: forced if the model allows, else auto" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" parent="1" vertex="1">
+          <mxGeometry x="77" y="555" width="140" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n-claude" value="Claude Messages API (claude-sonnet-5-5)" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;size=0.15;fillColor=#d5e8d4;strokeColor=#82b366;" parent="1" vertex="1">
+          <mxGeometry x="407" y="335" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n-stop" value="stop_reason: refusal / max_tokens?" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="752" y="110" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n-tooluse" value="record_invoice tool_use present?" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="752" y="260" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n-schema" value="Pydantic Invoice: types, required fields" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="752" y="410" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n-rules" value="Rules: line sum, subtotal + tax, PO, currency, date, total &amp;gt; 0" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="752" y="560" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-n-retry" value="tool_result is_error with the errors (attempt 2 only)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="1097" y="335" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p2-n-tools" target="p2-n-claude">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p2-n-system" target="p2-n-claude">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e2" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p2-n-content" target="p2-n-claude">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e3" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p2-n-choice" target="p2-n-claude">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e4" value="response" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p2-n-claude" target="p2-n-stop">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e5" value="no" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p2-n-stop" target="p2-n-tooluse">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e6" value="yes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p2-n-tooluse" target="p2-n-schema">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e7" value="valid types" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p2-n-schema" target="p2-n-rules">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e8" value="errors, attempt 1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;dashed=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p2-n-rules" target="p2-n-retry">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-e9" value="same conversation" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p2-n-retry" target="p2-n-claude">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-legend" value="&lt;b&gt;Legend&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="1327" y="40" width="150" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-lg-service" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="1327" y="68" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-lgt-service" value="service" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1371" y="68" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-lg-decision" value="" style="rhombus;whiteSpace=wrap;html=1;fillColor=#fff2cc;strokeColor=#d6b656;" parent="1" vertex="1">
+          <mxGeometry x="1327" y="102" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-lgt-decision" value="decision" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1371" y="102" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-lg-ai" value="" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;size=0.15;fillColor=#d5e8d4;strokeColor=#82b366;" parent="1" vertex="1">
+          <mxGeometry x="1327" y="136" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-lgt-ai" value="ai" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1371" y="136" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-lg-security" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="1327" y="170" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p2-lgt-security" value="security" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1371" y="170" width="120" height="22" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-seq-main" name="4. Sequence – Run with one retry">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p3-title" value="&lt;b&gt;4. Sequence – Run with one retry&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=top;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="40" y="0" width="900" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-p-Op" value="AP / Finance Operator" style="shape=umlLifeline;participant=umlActor;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;verticalAlign=top;spacingTop=36;outlineConnect=0;size=50;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="165" y="80" width="30" height="858" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-p-CLI" value="CLI (run, summary)" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fillColor=#ffe6cc;strokeColor=#d79b00;fontColor=#000;" parent="1" vertex="1">
+          <mxGeometry x="310" y="80" width="160" height="858" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-p-Ext" value="Extractor" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000;" parent="1" vertex="1">
+          <mxGeometry x="520" y="80" width="160" height="858" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-p-Claude" value="Claude Messages API" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#000;" parent="1" vertex="1">
+          <mxGeometry x="730" y="80" width="160" height="858" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-p-Val" value="Validator" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000;" parent="1" vertex="1">
+          <mxGeometry x="940" y="80" width="160" height="858" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-p-Out" value="Output files" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000;" parent="1" vertex="1">
+          <mxGeometry x="1150" y="80" width="160" height="858" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-p-Meter" value="Usage &amp;amp; cost meter" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000;" parent="1" vertex="1">
+          <mxGeometry x="1360" y="80" width="160" height="858" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-f0" value="loop [each file in the folder]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=120;height=24;fillColor=none;strokeColor=#666666;fontSize=11;align=left;spacingLeft=4;" parent="1" vertex="1">
+          <mxGeometry x="80" y="240" width="1460" height="572" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-f1" value="opt [first attempt failed validation]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=120;height=24;fillColor=none;strokeColor=#666666;fontSize=11;align=left;spacingLeft=4;" parent="1" vertex="1">
+          <mxGeometry x="80" y="528" width="1460" height="236" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-nt0" value="System prompt and tool are the cached prefix" style="shape=note;whiteSpace=wrap;html=1;size=14;fillColor=#fffde7;strokeColor=#bdb76b;align=left;spacingLeft=6;fontSize=10;" parent="1" vertex="1">
+          <mxGeometry x="530" y="286" width="350" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p3-m0" value="1. invoice-extract run invoices/" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="180" y="170" as="sourcePoint" />
+            <mxPoint x="390" y="170" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-m1" value="2. check prices for the model (fail fast)" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="390" y="210" as="sourcePoint" />
+            <mxPoint x="390" y="230" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="430" y="210" />
+              <mxPoint x="430" y="230" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-m2" value="3. extract(file)" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="390" y="266" as="sourcePoint" />
+            <mxPoint x="600" y="266" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-m3" value="4. system + tool + invoice content" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="314" as="sourcePoint" />
+            <mxPoint x="810" y="314" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-m4" value="5. tool_use record_invoice" style="html=1;endArrow=open;dashed=1;endFill=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="810" y="362" as="sourcePoint" />
+            <mxPoint x="600" y="362" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-m5" value="6. usage, request ID" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="410" as="sourcePoint" />
+            <mxPoint x="1440" y="410" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-m6" value="7. validate(input)" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="458" as="sourcePoint" />
+            <mxPoint x="1020" y="458" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-m7" value="8. errors: subtotal + tax != total" style="html=1;endArrow=open;dashed=1;endFill=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1020" y="506" as="sourcePoint" />
+            <mxPoint x="600" y="506" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-m8" value="9. tool_result is_error with the errors" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="554" as="sourcePoint" />
+            <mxPoint x="810" y="554" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-m9" value="10. corrected tool_use" style="html=1;endArrow=open;dashed=1;endFill=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="810" y="602" as="sourcePoint" />
+            <mxPoint x="600" y="602" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-m10" value="11. usage, request ID" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="650" as="sourcePoint" />
+            <mxPoint x="1440" y="650" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-m11" value="12. validate(input)" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="698" as="sourcePoint" />
+            <mxPoint x="1020" y="698" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-m12" value="13. valid Invoice" style="html=1;endArrow=open;dashed=1;endFill=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="1020" y="746" as="sourcePoint" />
+            <mxPoint x="600" y="746" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-m13" value="14. append valid.jsonl" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="794" as="sourcePoint" />
+            <mxPoint x="1230" y="794" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p3-m14" value="15. cost summary: counts, tokens by type, total and average cost" style="html=1;endArrow=open;dashed=1;endFill=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="390" y="842" as="sourcePoint" />
+            <mxPoint x="180" y="842" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-seq-exception" name="5. Sequence – Review and failure paths">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p4-title" value="&lt;b&gt;5. Sequence – Review and failure paths&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=top;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="40" y="0" width="900" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-p-Ext" value="Extractor" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000;" parent="1" vertex="1">
+          <mxGeometry x="100" y="80" width="160" height="906" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-p-Ing" value="Ingestion" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fillColor=#dae8fc;strokeColor=#6c8ebf;fontColor=#000;" parent="1" vertex="1">
+          <mxGeometry x="310" y="80" width="160" height="906" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-p-Claude" value="Claude Messages API" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fillColor=#d5e8d4;strokeColor=#82b366;fontColor=#000;" parent="1" vertex="1">
+          <mxGeometry x="520" y="80" width="160" height="906" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-p-Val" value="Validator" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fillColor=#f8cecc;strokeColor=#b85450;fontColor=#000;" parent="1" vertex="1">
+          <mxGeometry x="730" y="80" width="160" height="906" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-p-Out" value="Output files" style="shape=umlLifeline;perimeter=lifelinePerimeter;whiteSpace=wrap;html=1;container=1;collapsible=0;recursiveResize=0;outlineConnect=0;size=50;fillColor=#fff2cc;strokeColor=#d6b656;fontColor=#000;" parent="1" vertex="1">
+          <mxGeometry x="940" y="80" width="160" height="906" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-f0" value="opt [unsupported file]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=120;height=24;fillColor=none;strokeColor=#666666;fontSize=11;align=left;spacingLeft=4;" parent="1" vertex="1">
+          <mxGeometry x="80" y="144" width="1040" height="92" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-f1" value="opt [faulty invoice (missing PO)]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=120;height=24;fillColor=none;strokeColor=#666666;fontSize=11;align=left;spacingLeft=4;" parent="1" vertex="1">
+          <mxGeometry x="80" y="240" width="1040" height="236" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-f2" value="opt [no tool call]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=120;height=24;fillColor=none;strokeColor=#666666;fontSize=11;align=left;spacingLeft=4;" parent="1" vertex="1">
+          <mxGeometry x="80" y="480" width="1040" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-f3" value="opt [refusal]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=120;height=24;fillColor=none;strokeColor=#666666;fontSize=11;align=left;spacingLeft=4;" parent="1" vertex="1">
+          <mxGeometry x="80" y="624" width="1040" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-f4" value="opt [API error]" style="shape=umlFrame;whiteSpace=wrap;html=1;width=120;height=24;fillColor=none;strokeColor=#666666;fontSize=11;align=left;spacingLeft=4;" parent="1" vertex="1">
+          <mxGeometry x="80" y="768" width="1040" height="140" as="geometry" />
+        </mxCell>
+        <mxCell id="p4-m0" value="1. not PDF / PNG / JPEG or unreadable" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="390" y="162" as="sourcePoint" />
+            <mxPoint x="390" y="182" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="430" y="162" />
+              <mxPoint x="430" y="182" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-m1" value="2. needs_review: unsupported_input, no API call" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="390" y="218" as="sourcePoint" />
+            <mxPoint x="1020" y="218" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-m2" value="3. attempt 1" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="180" y="266" as="sourcePoint" />
+            <mxPoint x="600" y="266" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-m3" value="4. po_number missing" style="html=1;endArrow=open;dashed=1;endFill=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="810" y="314" as="sourcePoint" />
+            <mxPoint x="180" y="314" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-m4" value="5. attempt 2 with tool_result is_error" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="180" y="362" as="sourcePoint" />
+            <mxPoint x="600" y="362" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-m5" value="6. po_number still missing" style="html=1;endArrow=open;dashed=1;endFill=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="810" y="410" as="sourcePoint" />
+            <mxPoint x="180" y="410" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-m6" value="7. needs_review: validation_failed, errors of both attempts, raw response, request ID" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="180" y="458" as="sourcePoint" />
+            <mxPoint x="1020" y="458" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-m7" value="8. attempt" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="180" y="506" as="sourcePoint" />
+            <mxPoint x="600" y="506" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-m8" value="9. no tool_use or stop_reason max_tokens" style="html=1;endArrow=open;dashed=1;endFill=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="554" as="sourcePoint" />
+            <mxPoint x="180" y="554" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-m9" value="10. counts as a validation failure" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="180" y="594" as="sourcePoint" />
+            <mxPoint x="180" y="614" as="targetPoint" />
+            <Array as="points">
+              <mxPoint x="220" y="594" />
+              <mxPoint x="220" y="614" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-m10" value="11. attempt" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="180" y="650" as="sourcePoint" />
+            <mxPoint x="600" y="650" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-m11" value="12. stop_reason refusal after fallback" style="html=1;endArrow=open;dashed=1;endFill=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="698" as="sourcePoint" />
+            <mxPoint x="180" y="698" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-m12" value="13. needs_review: refusal" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="180" y="746" as="sourcePoint" />
+            <mxPoint x="1020" y="746" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-m13" value="14. attempt" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="180" y="794" as="sourcePoint" />
+            <mxPoint x="600" y="794" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-m14" value="15. error after SDK retries (429 / 5xx / network)" style="html=1;endArrow=open;dashed=1;endFill=0;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="600" y="842" as="sourcePoint" />
+            <mxPoint x="180" y="842" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="p4-m15" value="16. needs_review: api_error; run continues" style="html=1;endArrow=block;endFill=1;fontSize=11;verticalAlign=bottom;labelBackgroundColor=#ffffff;" parent="1" edge="1">
+          <mxGeometry relative="1" as="geometry">
+            <mxPoint x="180" y="890" as="sourcePoint" />
+            <mxPoint x="1020" y="890" as="targetPoint" />
+          </mxGeometry>
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-data-model" name="6. Data Model">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p5-title" value="&lt;b&gt;6. Data Model&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=top;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="40" y="0" width="900" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-n-Invoice" value="Invoice" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="62" y="90" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-n-LineItem" value="LineItem" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="407" y="90" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-n-ExtractionResult" value="ExtractionResult" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="62" y="465" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-n-NeedsReviewRecord" value="NeedsReviewRecord" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="407" y="465" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-n-UsageLog" value="UsageLog" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="752" y="465" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-n-PriceConfig" value="PriceConfig" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="752" y="90" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-e0" value="has" style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=11;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;" parent="1" edge="1" source="p5-n-Invoice" target="p5-n-LineItem">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-e1" value="valid record" style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=11;startArrow=ERzeroToOne;endArrow=ERzeroToOne;startFill=0;endFill=0;" parent="1" edge="1" source="p5-n-ExtractionResult" target="p5-n-Invoice">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-e2" value="or review record" style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=11;startArrow=ERzeroToOne;endArrow=ERzeroToOne;startFill=0;endFill=0;" parent="1" edge="1" source="p5-n-ExtractionResult" target="p5-n-NeedsReviewRecord">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-e3" value="billed by" style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=11;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;" parent="1" edge="1" source="p5-n-ExtractionResult" target="p5-n-UsageLog">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p5-e4" value="prices" style="edgeStyle=entityRelationEdgeStyle;html=1;fontSize=11;startArrow=ERmandOne;endArrow=ERzeroToMany;startFill=0;endFill=0;" parent="1" edge="1" source="p5-n-PriceConfig" target="p5-n-UsageLog">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-lifecycle" name="7. Invoice Lifecycle">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p6-title" value="&lt;b&gt;7. Invoice Lifecycle&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;Outcome of one input file&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=top;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="40" y="0" width="900" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-n-s0" value="" style="ellipse;html=1;fillColor=#000000;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="132" y="260" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-n-Received" value="Received" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="292" y="240" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-n-Attempt1" value="Attempt 1" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="522" y="240" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-n-Attempt2" value="Attempt 2 (retry)" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="752" y="390" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-n-Valid" value="valid" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="982" y="90" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-n-NeedsReview" value="needs_review" style="rounded=1;arcSize=40;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="1097" y="390" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-n-s1" value="" style="ellipse;html=1;shape=doubleEllipse;fillColor=#000000;strokeColor=#000000;" parent="1" vertex="1">
+          <mxGeometry x="1397" y="260" width="30" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-e0" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p6-n-s0" target="p6-n-Received">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-e1" value="supported file" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p6-n-Received" target="p6-n-Attempt1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-e2" value="unsupported_input" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p6-n-Received" target="p6-n-NeedsReview">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-e3" value="passes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p6-n-Attempt1" target="p6-n-Valid">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-e4" value="fails (errors fed back)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p6-n-Attempt1" target="p6-n-Attempt2">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-e5" value="api_error / refusal" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p6-n-Attempt1" target="p6-n-NeedsReview">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-e6" value="passes" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p6-n-Attempt2" target="p6-n-Valid">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-e7" value="fails again" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p6-n-Attempt2" target="p6-n-NeedsReview">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-e8" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p6-n-Valid" target="p6-n-s1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p6-e9" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p6-n-NeedsReview" target="p6-n-s1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-deployment" name="8. Deployment View">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p7-title" value="&lt;b&gt;8. Deployment View&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;CLI on a workstation; HTTP API in a local Docker container (proposed)&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=top;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="40" y="0" width="900" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-g-ws" value="Developer / operator workstation" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f9f9f9;strokeColor=#999999;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="40" y="60" width="696" height="364" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-g-docker" value="Docker (local)" style="rounded=0;whiteSpace=wrap;html=1;fillColor=#f9f9f9;strokeColor=#999999;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;" parent="1" vertex="1">
+          <mxGeometry x="500" y="110" width="214" height="292" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-n-cli_proc" value="CLI process (venv)&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;[Python 3.12]&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="62" y="160" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-n-files" value="Input folder + out/&amp;lt;run-id&amp;gt;/ JSONL" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#fff2cc;strokeColor=#d6b656;" parent="1" vertex="1">
+          <mxGeometry x="62" y="310" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-n-api_ctr" value="Container: FastAPI + uvicorn (port 8080, localhost only)&lt;br&gt;&lt;font style=&quot;font-size:10px&quot;&gt;[python:3.12-slim]&lt;/font&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="522" y="160" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-n-vol" value="Volume: out/" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#fff2cc;strokeColor=#d6b656;" parent="1" vertex="1">
+          <mxGeometry x="522" y="310" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-n-claude" value="Claude Messages API (claude-sonnet-5-5)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#999999;strokeColor=#6b6b6b;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="982" y="235" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-e0" value="read / write" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p7-n-cli_proc" target="p7-n-files">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-e1" value="write JSONL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p7-n-api_ctr" target="p7-n-vol">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-e2" value="HTTPS&lt;br&gt;[ANTHROPIC_API_KEY from env]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p7-n-cli_proc" target="p7-n-claude">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-e3" value="HTTPS&lt;br&gt;[ANTHROPIC_API_KEY from env file]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p7-n-api_ctr" target="p7-n-claude">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-legend" value="&lt;b&gt;Legend&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="1212" y="40" width="150" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-lg-service" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;" parent="1" vertex="1">
+          <mxGeometry x="1212" y="68" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-lgt-service" value="service" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1256" y="68" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-lg-datastore" value="" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#fff2cc;strokeColor=#d6b656;" parent="1" vertex="1">
+          <mxGeometry x="1212" y="102" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-lgt-datastore" value="datastore" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1256" y="102" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-lg-external_system" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#999999;strokeColor=#6b6b6b;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="1212" y="136" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p7-lgt-external_system" value="external system" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1256" y="136" width="120" height="22" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+  <diagram id="page-security" name="9. Security &amp; Trust Boundaries">
+    <mxGraphModel dx="1400" dy="900" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1654" pageHeight="1169" math="0" shadow="0">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="p8-title" value="&lt;b&gt;9. Security &amp;amp; Trust Boundaries&lt;/b&gt;&lt;br&gt;&lt;font style=&quot;font-size:11px&quot;&gt;LLM output is untrusted input until validated; secrets only from the environment&lt;/font&gt;" style="text;html=1;align=left;verticalAlign=top;fontSize=16;" parent="1" vertex="1">
+          <mxGeometry x="40" y="0" width="900" height="40" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-g-untrusted" value="Untrusted" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 4;fillColor=#fff5f5;strokeColor=#b85450;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="40" y="60" width="214" height="442" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-g-trusted" value="Service trust zone" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 4;fillColor=#fff5f5;strokeColor=#b85450;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="385" y="60" width="444" height="442" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-g-sensitive" value="Supplier financial data at rest (local only)" style="rounded=0;whiteSpace=wrap;html=1;dashed=1;dashPattern=8 4;fillColor=#fff5f5;strokeColor=#b85450;verticalAlign=top;align=left;spacingLeft=8;fontStyle=1;fontColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="960" y="210" width="214" height="142" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-n-upload" value="Invoice files / HTTP uploads" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#999999;strokeColor=#6b6b6b;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="62" y="110" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-n-llm_out" value="Model output (tool_use input)" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;size=0.15;fillColor=#d5e8d4;strokeColor=#82b366;" parent="1" vertex="1">
+          <mxGeometry x="62" y="410" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-n-apikey" value="X-API-Key check (HTTP)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="407" y="110" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-n-ingest" value="Ingestion (magic bytes, size limit)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="407" y="260" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-n-validator" value="Validator (Pydantic + rules)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="407" y="410" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-n-secrets" value="ANTHROPIC_API_KEY from env (never logged)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="637" y="110" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-n-gate" value="Human review before payment (BR-008)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="637" y="410" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-n-outputs" value="valid / needs_review / usage JSONL (owner-only, 30 days)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#fff2cc;strokeColor=#d6b656;" parent="1" vertex="1">
+          <mxGeometry x="982" y="260" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-n-claude" value="Claude Messages API (claude-sonnet-5-5)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#999999;strokeColor=#6b6b6b;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="407" y="635" width="170" height="70" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-e0" value="HTTP only" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p8-n-upload" target="p8-n-apikey">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-e1" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p8-n-apikey" target="p8-n-ingest">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-e2" value="document / image&lt;br&gt;[TLS]" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p8-n-ingest" target="p8-n-claude">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-e3" value="tool_use" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;dashed=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p8-n-claude" target="p8-n-llm_out">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-e4" value="never trusted as-is" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p8-n-llm_out" target="p8-n-validator">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-e5" value="valid or needs_review" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p8-n-validator" target="p8-n-outputs">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-e6" value="needs_review" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=block;endFill=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p8-n-validator" target="p8-n-gate">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-e7" value="SDK client" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;endArrow=open;dashed=1;fontSize=11;labelBackgroundColor=#ffffff;" parent="1" edge="1" source="p8-n-secrets" target="p8-n-ingest">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-legend" value="&lt;b&gt;Legend&lt;/b&gt;" style="text;html=1;align=left;verticalAlign=top;" parent="1" vertex="1">
+          <mxGeometry x="1234" y="40" width="150" height="20" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-lg-external_system" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#999999;strokeColor=#6b6b6b;fontColor=#ffffff;" parent="1" vertex="1">
+          <mxGeometry x="1234" y="68" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-lgt-external_system" value="external system" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1278" y="68" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-lg-ai" value="" style="shape=hexagon;perimeter=hexagonPerimeter2;whiteSpace=wrap;html=1;size=0.15;fillColor=#d5e8d4;strokeColor=#82b366;" parent="1" vertex="1">
+          <mxGeometry x="1234" y="102" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-lgt-ai" value="ai" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1278" y="102" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-lg-security" value="" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#f8cecc;strokeColor=#b85450;" parent="1" vertex="1">
+          <mxGeometry x="1234" y="136" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-lgt-security" value="security" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1278" y="136" width="120" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-lg-datastore" value="" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#fff2cc;strokeColor=#d6b656;" parent="1" vertex="1">
+          <mxGeometry x="1234" y="170" width="36" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="p8-lgt-datastore" value="datastore" style="text;html=1;align=left;verticalAlign=middle;fontSize=11;" parent="1" vertex="1">
+          <mxGeometry x="1278" y="170" width="120" height="22" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

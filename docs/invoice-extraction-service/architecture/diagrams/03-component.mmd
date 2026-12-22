@@ -1,0 +1,32 @@
+---
+title: 3. Component – Extraction attempt
+---
+flowchart LR
+  claude{{"Claude Messages API (claude-sonnet-5-5)"}}:::t_ai
+  retry["tool_result is_error with the errors (attempt 2 only)"]:::t_service
+  subgraph req["Request (cached prefix first)"]
+    tools["record_invoice tool (strict schema)"]:::t_service
+    system["System prompt (null, never guess) + cache_control"]:::t_service
+    content["Invoice as document (PDF) or image (scan)"]:::t_service
+    choice{"tool_choice: forced if the model allows, else auto"}:::t_decision
+  end
+  subgraph chk["Checks after the response"]
+    stop["stop_reason: refusal / max_tokens?"]:::t_security
+    tooluse["record_invoice tool_use present?"]:::t_security
+    schema["Pydantic Invoice: types, required fields"]:::t_security
+    rules["Rules: line sum, subtotal + tax, PO, currency, date, total > 0"]:::t_security
+  end
+  tools --> claude
+  system --> claude
+  content --> claude
+  choice --> claude
+  claude -->|"response"| stop
+  stop -->|"no"| tooluse
+  tooluse -->|"yes"| schema
+  schema -->|"valid types"| rules
+  rules -.->|"errors, attempt 1"| retry
+  retry -->|"same conversation"| claude
+  classDef t_ai fill:#d5e8d4,stroke:#82b366,color:#000
+  classDef t_decision fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_security fill:#f8cecc,stroke:#b85450,color:#000
+  classDef t_service fill:#dae8fc,stroke:#6c8ebf,color:#000

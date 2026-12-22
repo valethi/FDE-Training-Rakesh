@@ -1,0 +1,56 @@
+%PDF-1.4
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [3 0 R] /Count 1 >>
+endobj
+3 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 842] /Resources << /Font << /F1 4 0 R >> >> /Contents 5 0 R >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>
+endobj
+5 0 obj
+<< /Length 625 >>
+stream
+BT
+/F1 11 Tf
+15 TL
+50 770 Td
+(INVOICE) Tj
+T* () Tj
+T* (From: Tailspin Logistics) Tj
+T* (Billing contact: accounts@example.com) Tj
+T* () Tj
+T* (Invoice number: TS-90817) Tj
+T* (Invoice date: 2026-09-14) Tj
+T* (Purchase order: PO-88213) Tj
+T* (Currency: USD) Tj
+T* () Tj
+T* (Description | Qty | Unit price | Amount) Tj
+T* (Freight Chicago to Denver | 1 | $1250.00 | $1250.00) Tj
+T* (Fuel surcharge | 1 | $87.50 | $87.50) Tj
+T* (Liftgate delivery | 1 | $65.00 | $65.00) Tj
+T* () Tj
+T* (Subtotal: $1402.50) Tj
+T* (Tax: $0.00) Tj
+T* (Total due: $1402.50) Tj
+T* () Tj
+T* (Payment terms: 30 days. Thank you for your business.) Tj
+ET
+endstream
+endobj
+xref
+0 6
+0000000000 65535 f 
+0000000009 00000 n 
+0000000058 00000 n 
+0000000115 00000 n 
+0000000241 00000 n 
+0000000338 00000 n 
+trailer
+<< /Size 6 /Root 1 0 R >>
+startxref
+1014
+%%EOF

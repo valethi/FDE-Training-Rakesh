@@ -1,0 +1,47 @@
+---
+title: 2. Container View
+---
+flowchart LR
+  operator(["AP / Finance Operator"]):::t_person
+  integrator["Integrating system (HTTP client)"]:::t_external_system
+  claude{{"Claude Messages API (claude-sonnet-5-5)"}}:::t_ai
+  reviewer(["Human Reviewer"]):::t_person
+  subgraph svc["Invoice Extraction Service (Python package)"]
+    cli["CLI (run, summary)<br/>[argparse]"]:::t_ui
+    api["HTTP API (POST /v1/invoices/extract)<br/>[FastAPI (stretch)]"]:::t_ui
+    ingest["Ingestion (magic-byte type check, size limit)"]:::t_service
+    extractor["Extractor (attempt loop, max 1 retry)"]:::t_service
+    client["Claude client (request builder, cache_control, fallbacks)<br/>[anthropic SDK]"]:::t_service
+    validator["Validator (Pydantic + rules + normalisation)"]:::t_security
+    router{"valid?"}:::t_decision
+    meter["Usage & cost meter"]:::t_service
+    prices[("Config: model, effort, prices, TOL")]:::t_datastore
+    valid_out[("valid.jsonl")]:::t_datastore
+    review_out[["needs_review.jsonl"]]:::t_queue
+    usage_out[("usage.jsonl + summary.json")]:::t_datastore
+  end
+  operator -->|"input folder"| cli
+  integrator -->|"multipart file [HTTPS + X-API-Key]"| api
+  cli -->|"each file"| ingest
+  api -->|"one file"| ingest
+  ingest -->|"supported file"| extractor
+  ingest -.->|"unsupported_input"| review_out
+  extractor -->|"attempt 1, 2"| client
+  client -->|"messages.create [HTTPS]"| claude
+  client -->|"usage per call"| meter
+  meter -->|"price lookup"| prices
+  extractor -->|"tool_use.input"| validator
+  validator --> router
+  router -->|"yes"| valid_out
+  router -.->|"no, after 1 retry"| review_out
+  meter -.->|"per call + run summary"| usage_out
+  review_out -.->|"errors, raw response, request ID"| reviewer
+  classDef t_ai fill:#d5e8d4,stroke:#82b366,color:#000
+  classDef t_datastore fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_decision fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_person fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_queue fill:#e1d5e7,stroke:#9673a6,color:#000
+  classDef t_security fill:#f8cecc,stroke:#b85450,color:#000
+  classDef t_service fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_ui fill:#ffe6cc,stroke:#d79b00,color:#000

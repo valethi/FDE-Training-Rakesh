@@ -1,0 +1,32 @@
+---
+title: 4. Sequence – Run with one retry
+---
+sequenceDiagram
+  autonumber
+  actor Op as AP / Finance Operator
+  participant CLI as CLI (run, summary)
+  participant Ext as Extractor
+  participant Claude as Claude Messages API
+  participant Val as Validator
+  participant Out as Output files
+  participant Meter as Usage & cost meter
+  Op->>CLI: invoice-extract run invoices/
+  CLI->>CLI: check prices for the model (fail fast)
+  loop each file in the folder
+  CLI->>Ext: extract(file)
+  Note over Ext,Claude: System prompt and tool are the cached prefix
+  Ext->>Claude: system + tool + invoice content
+  Claude-->>Ext: tool_use record_invoice
+  Ext->>Meter: usage, request ID
+  Ext->>Val: validate(input)
+  Val-->>Ext: errors: subtotal + tax != total
+  opt first attempt failed validation
+  Ext->>Claude: tool_result is_error with the errors
+  Claude-->>Ext: corrected tool_use
+  Ext->>Meter: usage, request ID
+  Ext->>Val: validate(input)
+  Val-->>Ext: valid Invoice
+  end
+  Ext->>Out: append valid.jsonl
+  end
+  CLI-->>Op: cost summary: counts, tokens by type, total and average cost

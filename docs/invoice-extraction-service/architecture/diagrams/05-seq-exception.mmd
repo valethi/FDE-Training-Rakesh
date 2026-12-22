@@ -1,0 +1,36 @@
+---
+title: 5. Sequence – Review and failure paths
+---
+sequenceDiagram
+  autonumber
+  participant Ext as Extractor
+  participant Ing as Ingestion
+  participant Claude as Claude Messages API
+  participant Val as Validator
+  participant Out as Output files
+  opt unsupported file
+  Ing->>Ing: not PDF / PNG / JPEG or unreadable
+  Ing->>Out: needs_review: unsupported_input, no API call
+  end
+  opt faulty invoice (missing PO)
+  Ext->>Claude: attempt 1
+  Val-->>Ext: po_number missing
+  Ext->>Claude: attempt 2 with tool_result is_error
+  Val-->>Ext: po_number still missing
+  Ext->>Out: needs_review: validation_failed, errors of both attempts, raw response, request ID
+  end
+  opt no tool call
+  Ext->>Claude: attempt
+  Claude-->>Ext: no tool_use or stop_reason max_tokens
+  Ext->>Ext: counts as a validation failure
+  end
+  opt refusal
+  Ext->>Claude: attempt
+  Claude-->>Ext: stop_reason refusal after fallback
+  Ext->>Out: needs_review: refusal
+  end
+  opt API error
+  Ext->>Claude: attempt
+  Claude-->>Ext: error after SDK retries (429 / 5xx / network)
+  Ext->>Out: needs_review: api_error, run continues
+  end
