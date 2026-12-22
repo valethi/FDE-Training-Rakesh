@@ -1,0 +1,81 @@
+{
+  "_comment": "Prompt registry (FR-027 - FR-032). Change it only with `pa-review registry ...`; every change is logged in history.",
+  "prompts": {
+    "policy_subagent": {
+      "stable": "1.0.0",
+      "candidate": null,
+      "rollout_percent": 0,
+      "versions": {
+        "1.0.0": {
+          "author": "prompt.owner",
+          "approver": "prompt.approver",
+          "pass_rate": null,
+          "consistency": null,
+          "released_at": "2026-12-21T00:00:00Z",
+          "note": "Baseline. Offline tests only; run `pa-review eval --runs 3` with an API key before serving real cases."
+        }
+      }
+    },
+    "records_subagent": {
+      "stable": "1.0.0",
+      "candidate": null,
+      "rollout_percent": 0,
+      "versions": {
+        "1.0.0": {
+          "author": "prompt.owner",
+          "approver": "prompt.approver",
+          "pass_rate": null,
+          "consistency": null,
+          "released_at": "2026-12-21T00:00:00Z",
+          "note": "Baseline. Offline tests only; run `pa-review eval --runs 3` with an API key before serving real cases."
+        }
+      }
+    },
+    "decision": {
+      "stable": "1.0.0",
+      "candidate": null,
+      "rollout_percent": 0,
+      "versions": {
+        "1.0.0": {
+          "author": "prompt.owner",
+          "approver": "prompt.approver",
+          "pass_rate": null,
+          "consistency": null,
+          "released_at": "2026-12-21T00:00:00Z",
+          "note": "Baseline. Offline tests only; run `pa-review eval --runs 3` with an API key before serving real cases."
+        }
+      }
+    },
+    "thread": {
+      "stable": "1.0.0",
+      "candidate": null,
+      "rollout_percent": 0,
+      "versions": {
+        "1.0.0": {
+          "author": "prompt.owner",
+          "approver": "prompt.approver",
+          "pass_rate": null,
+          "consistency": null,
+          "released_at": "2026-12-21T00:00:00Z",
+          "note": "Baseline. Offline tests only; run `pa-review eval --runs 3` with an API key before serving real cases."
+        }
+      }
+    },
+    "compaction": {
+      "stable": "1.0.0",
+      "candidate": null,
+      "rollout_percent": 0,
+      "versions": {
+        "1.0.0": {
+          "author": "prompt.owner",
+          "approver": "prompt.approver",
+          "pass_rate": null,
+          "consistency": null,
+          "released_at": "2026-12-21T00:00:00Z",
+          "note": "Baseline. Offline tests only; run `pa-review eval --runs 3` with an API key before serving real cases."
+        }
+      }
+    }
+  },
+  "history": []
+}

@@ -1,0 +1,48 @@
+{
+  "id": "07-missing-policy-rejected",
+  "description": "No payer policy attached: rejected before any model call.",
+  "submission": {
+    "request": {
+      "requested_service": "Lumbar spine MRI without contrast",
+      "payer": "Acme Health Plan",
+      "patient_ref": "SYN-PAT-0007",
+      "urgency": "standard"
+    },
+    "documents": [
+      {
+        "doc_id": "C07-PT",
+        "kind": "record",
+        "title": "Physical therapy note",
+        "text": "Patient completed 8 weeks of supervised physical therapy with no improvement in low back pain."
+      }
+    ]
+  },
+  "expected": {
+    "outcome": "rejected",
+    "borderline": null
+  },
+  "script": {
+    "policy": [
+      {
+        "criterion": "At least 6 weeks of failed conservative therapy (PT or supervised home exercise)",
+        "quotes": [
+          {
+            "text": "documented failure of at least 6 weeks of conservative therapy, including physical therapy or a supervised home exercise program",
+            "location": "3.1"
+          }
+        ]
+      },
+      {
+        "criterion": "Persistent radicular pain or progressive neurological deficit on examination",
+        "quotes": [
+          {
+            "text": "persistent radicular pain or a progressive neurological deficit documented on examination",
+            "location": "3.2"
+          }
+        ]
+      }
+    ],
+    "records": {},
+    "decision": {}
+  }
+}

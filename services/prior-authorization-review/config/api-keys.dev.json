@@ -1,0 +1,29 @@
+{
+  "_comment": "DEV ONLY. Fictional keys for local use and tests (see README). Only SHA-256 hashes are stored.",
+  "users": [
+    {
+      "user_id": "intake.lee",
+      "name": "PA Intake Coordinator",
+      "role": "intake",
+      "api_key_sha256": "759e446b80f6e20e27b0d2e5b1ef0f6246eebe8535b67cd1e609882a30cba780"
+    },
+    {
+      "user_id": "dr.patel",
+      "name": "Clinician Reviewer",
+      "role": "clinician",
+      "api_key_sha256": "064c5da9b79c864cd60bfd208bd8375c1eb1ccc6c4d8ed42954707ba1f69fcd4"
+    },
+    {
+      "user_id": "dr.okoro",
+      "name": "Clinician Reviewer 2",
+      "role": "clinician",
+      "api_key_sha256": "03fb6c5e03b7adddbacb6c459fcb5782ffbf6f3605ded709858a7e8e95413ee4"
+    },
+    {
+      "user_id": "audit.kim",
+      "name": "Compliance / Audit Officer",
+      "role": "auditor",
+      "api_key_sha256": "6b5a7b7dbec1b6c4db404ce80343e42ef291af7f3cfc1921477d85ec53e99e26"
+    }
+  ]
+}

@@ -1,0 +1,30 @@
+---
+title: 5. Sequence – Rejections and failures
+---
+sequenceDiagram
+  autonumber
+  participant API as HTTP API
+  participant Orch as Orchestrator
+  participant Claude as Claude Messages API
+  participant Store as SQLite store
+  actor Clin as Clinician Reviewer
+  opt missing documents
+  API->>Orch: case without payer policy
+  Orch-->>API: missing_documents: payer policy, no model call
+  end
+  opt invalid citation
+  Orch->>Claude: decision call
+  Claude-->>Orch: criterion met citing Q9 (unknown) or no quote
+  Orch->>Claude: regenerate once with the validation errors
+  Claude-->>Orch: still invalid
+  Orch->>Store: recommendation with unsupported-claim flags for the clinician
+  end
+  opt subagent failure
+  Orch->>Claude: records subagent call
+  Claude-->>Orch: API error after SDK retries, or refusal
+  Orch->>Store: case status error, no partial recommendation
+  end
+  opt override without reason
+  Clin->>API: override with empty reason
+  API-->>Clin: 422 reason required
+  end

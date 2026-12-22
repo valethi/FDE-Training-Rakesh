@@ -1,0 +1,90 @@
+---
+title: 7. Data Model
+---
+erDiagram
+  PACase {
+    string case_id PK
+    string requested_service
+    string payer
+    string patient_ref
+    string status
+    string submitted_by
+    datetime submitted_at
+  }
+  CaseDocument {
+    string doc_id PK
+    string case_id FK
+    string kind
+    string title
+    date effective_date
+    text content
+  }
+  Quote {
+    string quote_id PK
+    string doc_id FK
+    string criterion_id
+    string stance
+    string location
+    text text
+  }
+  Recommendation {
+    string case_id PK
+    string outcome
+    json assessments
+    boolean borderline
+    text rationale
+    json prompt_versions
+    string model_id
+    boolean thinking_used
+    int decision_output_tokens
+    json unsupported_claims
+  }
+  SignOff {
+    string case_id PK
+    string clinician_id
+    string action
+    string final_outcome
+    text reason
+    datetime signed_at
+  }
+  AuditEvent {
+    int seq PK
+    string case_id FK
+    string event
+    string actor
+    json detail
+    string prompt_version
+    string model_id
+    datetime created_at
+  }
+  CaseMemory {
+    string case_id FK
+    text summary
+    json findings
+    datetime updated_at
+  }
+  ThreadMessage {
+    int id PK
+    string case_id FK
+    string role
+    text text
+    boolean compacted
+    datetime created_at
+  }
+  PromptVersion {
+    string prompt_name PK
+    string version PK
+    string author
+    string approver
+    decimal pass_rate
+    decimal consistency
+    string stage
+  }
+  PACase ||--|{ CaseDocument : "has"
+  CaseDocument ||--o{ Quote : "quoted in"
+  PACase ||--o| Recommendation : "gets"
+  PACase ||--o| SignOff : "signed by"
+  PACase ||--o{ AuditEvent : "logged in"
+  PACase ||--o| CaseMemory : "remembers"
+  PACase ||--o{ ThreadMessage : "thread"
+  PromptVersion ||--o{ AuditEvent : "used by"

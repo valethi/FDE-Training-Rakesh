@@ -1,0 +1,23 @@
+---
+title: 9. Deployment View
+---
+flowchart LR
+  claude["Claude Messages API (claude-sonnet-5-5, BAA for PHI)"]:::t_external_system
+  subgraph ws["Developer workstation"]
+    subgraph docker["Docker (local)"]
+      ctr["Container: FastAPI + pipeline (port 8090, localhost only)<br/>[python:3.12-slim]"]:::t_service
+      vol[("Volume: SQLite (cases, audit, memory)")]:::t_datastore
+      prompts_ro[("prompts/ mounted read-only")]:::t_datastore
+    end
+    client["curl / future clinician UI"]:::t_ui
+    repo[("Repo: prompts/ + registry.json (Git)")]:::t_datastore
+  end
+  client -->|"HTTP + X-API-Key"| ctr
+  ctr -->|"read / write"| vol
+  repo -->|"bind mount"| prompts_ro
+  ctr -->|"load versions"| prompts_ro
+  ctr -->|"HTTPS [ANTHROPIC_API_KEY from env file]"| claude
+  classDef t_datastore fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_service fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_ui fill:#ffe6cc,stroke:#d79b00,color:#000

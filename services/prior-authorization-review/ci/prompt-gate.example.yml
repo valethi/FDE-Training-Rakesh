@@ -1,0 +1,22 @@
+# Example GitHub Actions workflow (not active): copy to .github/workflows/ to block prompt PRs that fail the gate (FR-029).
+# Needs a repository secret ANTHROPIC_API_KEY. Branch protection should also require an approving review from
+# someone other than the author (FR-030); `pa-review registry release` enforces approver != author on release.
+name: prompt-gate
+on:
+  pull_request:
+    paths: ["services/prior-authorization-review/prompts/**"]
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    defaults: {run: {working-directory: services/prior-authorization-review}}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "3.12"}
+      - run: pip install -e ".[dev]"
+      - run: pytest
+      - run: pa-review eval --runs 3 --out eval-results.json ${{ vars.PA_EVAL_USE }}
+        env: {ANTHROPIC_API_KEY: "${{ secrets.ANTHROPIC_API_KEY }}"}
+      - run: pa-review registry gate --results eval-results.json
+      - uses: actions/upload-artifact@v4
+        with: {name: eval-results, path: services/prior-authorization-review/eval-results.json}

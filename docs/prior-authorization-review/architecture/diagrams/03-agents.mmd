@@ -1,0 +1,30 @@
+---
+title: 3. Agent orchestration
+---
+flowchart LR
+  signoff(["Clinician sign-off (accept / modify / override + reason)"]):::t_person
+  subgraph pipe["Review pipeline"]
+    intake_check{"Intake check: request fields, ≥1 policy, ≥1 record"}:::t_decision
+    policy_sa{{"Policy subagent: criteria + verbatim quotes (map-reduce if long)"}}:::t_ai
+    records_sa{{"Records subagent: per document, evidence per criterion or no evidence"}}:::t_ai
+    verbatim["Verbatim check: every quote found in its source"]:::t_security
+    borderline{"Borderline rule (code, Q-001)"}:::t_decision
+    decide_off{{"Decision: thinking off (between_tools)"}}:::t_ai
+    decide_on{{"Decision: adaptive thinking, effort high"}}:::t_ai
+    outcome["Outcome in code: all met approve, any not met deny, else pend"]:::t_security
+  end
+  intake_check -->|"complete case"| policy_sa
+  intake_check -->|"each record"| records_sa
+  policy_sa -.->|"criteria list"| records_sa
+  policy_sa --> verbatim
+  records_sa --> verbatim
+  verbatim --> borderline
+  borderline -->|"clear-cut"| decide_off
+  borderline -->|"borderline"| decide_on
+  decide_off -->|"assessments + quote IDs"| outcome
+  decide_on -->|"assessments + quote IDs"| outcome
+  outcome -->|"pending clinician review"| signoff
+  classDef t_ai fill:#d5e8d4,stroke:#82b366,color:#000
+  classDef t_decision fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_person fill:#dae8fc,stroke:#6c8ebf,color:#000
+  classDef t_security fill:#f8cecc,stroke:#b85450,color:#000

@@ -1,0 +1,33 @@
+---
+title: 10. Security & Trust Boundaries
+---
+flowchart LR
+  subgraph untrusted["Untrusted"]
+    docs["Submitted documents (may contain injected text)"]:::t_external_system
+    llm_out{{"Model output (JSON)"}}:::t_ai
+  end
+  subgraph trusted["Service trust zone"]
+    auth["API keys with roles (intake, clinician, auditor)"]:::t_security
+    validator["Schema + quote-ID + verbatim validation"]:::t_security
+    signoff["Clinician sign-off gate (reason for modify / override)"]:::t_security
+    gate["Prompt release gate (eval + approver not author)"]:::t_security
+  end
+  subgraph phi["PHI zone (BAA required for real data)"]
+    store[("SQLite: cases, documents, append-only audit (6 years)")]:::t_datastore
+    claude["Claude Messages API (claude-sonnet-5-5, BAA for PHI)"]:::t_external_system
+  end
+  docs -->|"POST /v1/cases"| auth
+  auth -->|"role-checked access"| store
+  auth -->|"documents as data [TLS]"| claude
+  claude -.->|"structured output"| llm_out
+  llm_out -->|"never trusted as-is"| validator
+  validator -->|"pending clinician review"| signoff
+  signoff -->|"final decision + audit"| store
+  gate -.->|"only approved prompt versions"| validator
+  classDef t_ai fill:#d5e8d4,stroke:#82b366,color:#000
+  classDef t_datastore fill:#fff2cc,stroke:#d6b656,color:#000
+  classDef t_external_system fill:#999999,stroke:#6b6b6b,color:#fff
+  classDef t_security fill:#f8cecc,stroke:#b85450,color:#000
+  style untrusted fill:#fff5f5,stroke:#b85450,stroke-dasharray:6 3
+  style trusted fill:#fff5f5,stroke:#b85450,stroke-dasharray:6 3
+  style phi fill:#fff5f5,stroke:#b85450,stroke-dasharray:6 3

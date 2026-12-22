@@ -1,0 +1,29 @@
+---
+title: 4. Sequence – Case to signed decision
+---
+sequenceDiagram
+  autonumber
+  actor Intake as PA Intake Coordinator
+  participant API as HTTP API
+  participant Orch as Orchestrator
+  participant Claude as Claude Messages API
+  participant Store as SQLite store
+  actor Clin as Clinician Reviewer
+  Intake->>API: POST /v1/cases (request, policy, records)
+  API->>Orch: review(case)
+  Orch->>Orch: intake check, pick prompt versions (rollout bucket)
+  Note over Orch,Claude: Each subagent call is a fresh context returning JSON (structured outputs)
+  Orch->>Claude: policy subagent: policy first (cached), then question
+  Claude-->>Orch: criteria with verbatim quotes
+  loop each patient record
+  Orch->>Claude: records subagent: one call per record
+  Claude-->>Orch: evidence quotes per criterion or no evidence
+  end
+  Orch->>Orch: verbatim check, borderline rule
+  Orch->>Claude: decision: few-shot template, thinking per rule
+  Claude-->>Orch: per-criterion assessment with quote IDs
+  Orch->>Orch: validate quote IDs, derive outcome
+  Orch->>Store: recommendation + audit (prompt versions, model, thinking_used)
+  API-->>Intake: 201 case pending clinician review
+  Clin->>API: POST /v1/cases/{id}/signoff accept / modify / override
+  API->>Store: sign-off + audit, case final
