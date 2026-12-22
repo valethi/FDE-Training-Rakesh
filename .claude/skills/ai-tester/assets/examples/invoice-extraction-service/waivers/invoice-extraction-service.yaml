@@ -1,0 +1,15 @@
+# Required IDs that no qe/ or unit test verifies, with the reason and who verifies them instead.
+# check_tests.py accepts an ID here only with a reason and an owner; review this file in every QE change.
+waivers:
+  EXIT-M0:
+    reason: CI matrix on Windows, macOS and Linux with secret scan; verified by the ai-devops CI workflow run, not a test.
+    owner: ai-devops
+  EXIT-M5:
+    reason: Infrastructure exit (EKS, Argo CD, ingress, egress allow-list, monitoring) is verified by terraform validate/plan, helm lint and the post-deploy smoke test; S3 adapter by qe/itest storage contract; provider sign-off is a governance task (T-048).
+    owner: ai-devops / security lead
+  EXIT-M6:
+    reason: Load test is qe/nft test_extract_latency_and_availability_under_load; batch custom_id matching (T-049) is unit-tested in the app; restore drill (T-052) and incident tabletop are operational exercises recorded by people.
+    owner: SRE lead
+  NFR-16:
+    reason: Portability (Windows, macOS, Linux) is the CI OS matrix; the unit test test_package covers packaging.
+    owner: ai-devops

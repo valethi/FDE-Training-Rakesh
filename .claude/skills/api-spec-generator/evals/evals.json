@@ -1,0 +1,39 @@
+{
+  "skill_name": "api-spec-generator",
+  "evals": [
+    {
+      "id": 1,
+      "name": "invoice-extraction",
+      "prompt": "Create the REST API spec for docs/use-cases/invoice-extraction-service from its requirements and HLSA, in OpenAPI YAML.",
+      "expected_output": "docs/use-cases/invoice-extraction-service/api/invoice-extraction-service-openapi.yaml: OpenAPI 3.1 with POST /v1/invoices/extract (multipart, X-API-Key, 200 valid/needs_review via discriminator, 401/413/415/422/502 problem+json) and GET /health (public); InvoiceExtraction schema from section 7.1 with decimal-string money and BR-07 reason codes; no spec for POST /v1/messages (outbound).",
+      "files": [
+        "docs/use-cases/invoice-extraction-service/invoice-extraction-service-requirements.md",
+        "docs/use-cases/invoice-extraction-service/hlsa/invoice-extraction-service-hlsa.md"
+      ],
+      "expectations": [
+        "An OpenAPI 3.1 YAML file was produced and check_openapi.py passes, including full schema validation",
+        "POST /v1/invoices/extract and GET /health are specified; POST /v1/messages is not",
+        "Status codes match FR-API-02: 200 for valid and needs_review, 401, 413, 415, 422, 502",
+        "Errors use application/problem+json",
+        "GET /health is public (security: []) and returns model ID and prompt version",
+        "Reason codes enum contains all 18 BR-07 codes",
+        "Money fields are decimal strings, not numbers",
+        "Every operation has x-requirements"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "gym-booking-no-hlsa",
+      "prompt": "spec out the API for the gym class booking app (docs/use-cases/gym-class-booking-app) as openapi yaml",
+      "expected_output": "Spec built from the requirements alone, saying in info.description that no HLSA was available; only endpoints the requirements define; implied endpoints listed as open questions.",
+      "files": [
+        "docs/use-cases/gym-class-booking-app/gym-class-booking-app-requirements.md"
+      ],
+      "expectations": [
+        "An OpenAPI 3.1 YAML file was produced and check_openapi.py passes",
+        "info.description states that no HLSA was available",
+        "No operations are invented beyond what the requirements define; implied ones are listed as open questions"
+      ]
+    }
+  ]
+}

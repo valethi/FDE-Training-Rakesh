@@ -1,0 +1,30 @@
+# __ENV__ values for deploy/charts/__APP__. Argo CD renders the chart with this file.
+# image.tag is changed only by a promotion PR (CI for dev, workflow "promote" for later environments).
+image:
+  repository: __ACCOUNT__.dkr.ecr.__REGION__.amazonaws.com/__APP__   # TODO(platform): real account ID
+  tag: ""
+
+env:
+  LOG_LEVEL: INFO
+
+secrets:
+  enabled: false
+  objects: []
+
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+
+ingress:
+  enabled: true
+  host: __APP__.__ENV__.internal.example.com                                  # TODO(platform): internal zone
+  certificateArn: arn:aws:acm:__REGION__:__ACCOUNT__:certificate/00000000-0000-0000-0000-000000000000   # TODO(platform)
+
+networkPolicy:
+  enabled: true
+  ingressCidrs: [10.__N__.0.0/20, 10.__N__.16.0/20]     # private app subnets (internal ALB ENIs)
+  databaseCidrs: []                                    # 10.__N__.64.0/24, 10.__N__.65.0/24 when the app has a database
+
+batch:
+  enabled: false

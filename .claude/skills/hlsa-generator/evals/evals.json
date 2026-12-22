@@ -1,0 +1,83 @@
+{
+  "skill_name": "hlsa-generator",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Create the HLSA / system design for docs/commercial-claims-triage/commercial-claims-triage-requirements.md. I need one draw.io file with a page per diagram and mermaid versions for the engineers.",
+      "expected_output": "docs/commercial-claims-triage/architecture/ with a multi-page .drawio (7-10 pages incl. context, container, sequences incl. failure path, data model, deployment, security), matching .mmd files, and an HLSA .md with embedded mermaid, router + simple workflow + orchestrator-workers, adjuster approval gate, manual queue fallback, and a traceability table covering FRs and NFRs.",
+      "files": [
+        "docs/commercial-claims-triage/commercial-claims-triage-requirements.md"
+      ],
+      "assertions": [
+        "Outputs written under the requested/default folder",
+        "Exactly one .drawio file is produced",
+        "draw.io file is well-formed XML",
+        "draw.io has at least 6 pages (one per diagram)",
+        "All draw.io edges/parents reference existing cells (opens cleanly)",
+        "draw.io pages cover context, container, sequence, data model, deployment and security views",
+        "A Mermaid version exists for every draw.io page",
+        "All Mermaid diagrams render without syntax errors (mermaid-cli)",
+        "An HLSA/architecture Markdown document is produced",
+        "HLSA doc traces >= 80% of the requirement FR IDs",
+        "HLSA doc traces >= 80% of the requirement NFR IDs",
+        "HLSA doc records architecture decisions and labels choices as proposed vs mandated",
+        "Diagrams show the use case's key architecture elements",
+        "No group box covers a node or group that is not in it",
+        "No graph page over 20 nodes and no sequence over 9 participants",
+        "Deliverable folder holds only deliverables (no test renders or scratch files)"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "architect the care coordination assistant from the requirements in docs/care-coordination-assistant - drawio + mermaid please",
+      "expected_output": "docs/care-coordination-assistant/architecture/ with .drawio, .mmd files and HLSA .md; EHR and Scheduling MCP servers, read-only EHR, write tools behind approval, vault + per-user OAuth, audit log, PHI trust zone on the security page.",
+      "files": [
+        "docs/care-coordination-assistant/care-coordination-assistant-requirements.md"
+      ],
+      "assertions": [
+        "Outputs written under the requested/default folder",
+        "Exactly one .drawio file is produced",
+        "draw.io file is well-formed XML",
+        "draw.io has at least 6 pages (one per diagram)",
+        "All draw.io edges/parents reference existing cells (opens cleanly)",
+        "draw.io pages cover context, container, sequence, data model, deployment and security views",
+        "A Mermaid version exists for every draw.io page",
+        "All Mermaid diagrams render without syntax errors (mermaid-cli)",
+        "An HLSA/architecture Markdown document is produced",
+        "HLSA doc traces >= 80% of the requirement FR IDs",
+        "HLSA doc traces >= 80% of the requirement NFR IDs",
+        "HLSA doc records architecture decisions and labels choices as proposed vs mandated",
+        "Diagrams show the use case's key architecture elements",
+        "No group box covers a node or group that is not in it",
+        "No graph page over 20 nodes and no sequence over 9 participants",
+        "Deliverable folder holds only deliverables (no test renders or scratch files)"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "We need a high level design for the prior auth automation (docs/prior-authorization-review/prior-authorization-review-requirements.md) to take to the architecture review board next week. Put it in docs/prior-authorization-review/design instead of the default folder.",
+      "expected_output": "Outputs in docs/prior-authorization-review/design/; orchestrator + policy and records subagents, decision step with conditional extended thinking, clinician sign-off, prompt registry with eval gate, audit log; architecture decisions with proposed vs mandated labels.",
+      "files": [
+        "docs/prior-authorization-review/prior-authorization-review-requirements.md"
+      ],
+      "assertions": [
+        "Outputs written under the requested/default folder",
+        "Exactly one .drawio file is produced",
+        "draw.io file is well-formed XML",
+        "draw.io has at least 6 pages (one per diagram)",
+        "All draw.io edges/parents reference existing cells (opens cleanly)",
+        "draw.io pages cover context, container, sequence, data model, deployment and security views",
+        "A Mermaid version exists for every draw.io page",
+        "All Mermaid diagrams render without syntax errors (mermaid-cli)",
+        "An HLSA/architecture Markdown document is produced",
+        "HLSA doc traces >= 80% of the requirement FR IDs",
+        "HLSA doc traces >= 80% of the requirement NFR IDs",
+        "HLSA doc records architecture decisions and labels choices as proposed vs mandated",
+        "Diagrams show the use case's key architecture elements",
+        "No group box covers a node or group that is not in it",
+        "No graph page over 20 nodes and no sequence over 9 participants",
+        "Deliverable folder holds only deliverables (no test renders or scratch files)"
+      ]
+    }
+  ]
+}

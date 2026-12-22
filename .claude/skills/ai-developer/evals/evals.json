@@ -1,0 +1,46 @@
+{
+  "skill_name": "ai-developer",
+  "evals": [
+    {
+      "id": 1,
+      "name": "invoice-walking-skeleton",
+      "prompt": "Implement milestones M0 and M1 of the invoice-extraction-service plan, plus the /health endpoint (T-034).",
+      "expected_output": "Mono-repo scaffold (Gradle wrapper, build-logic convention plugins, uv workspace); libs/common-logging, common-storage, common-api; apps/invoice-extraction-service with config, domain models, ingestion, registry, Anthropic extractor (strict tool, tool_choice auto, effort, refusal fallback), cost ledger, router, pipeline, CLI and FastAPI factory; unit tests with covers markers; ./gradlew check green; check_code.py 6/6; TRACEABILITY.md written.",
+      "files": [
+        "docs/use-cases/invoice-extraction-service/plan/work-items.json",
+        "docs/use-cases/invoice-extraction-service/plan/invoice-extraction-service-implementation-plan.md",
+        "docs/use-cases/invoice-extraction-service/api/invoice-extraction-service-openapi.yaml"
+      ],
+      "assertions": [
+        "./gradlew check succeeds for every touched project",
+        "check_code.py reports 6/6 for milestones M0,M1 and task T-034",
+        "Shared code lives in libs/common-* and is declared as a uv workspace dependency",
+        "The extractor uses client.beta.messages.create with a strict record_invoice tool and does not force tool_choice on claude-opus-5-5",
+        "No API key is accepted as a CLI flag or written to logs"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "next-milestone-business-rules",
+      "prompt": "now build M2 for invoice-extraction-service - business rules and the retry controller",
+      "expected_output": "Validation engine stage 2 and retry controller added to the existing app without rescaffolding; new modules carry Implements: markers for the M2 tasks; tests cover every reason code the rules emit; check and check_code pass for M0..M2.",
+      "files": ["docs/use-cases/invoice-extraction-service/plan/work-items.json"],
+      "assertions": [
+        "Existing files are extended, not regenerated",
+        "check_code.py passes with --milestones M0,M1,M2"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "new-shared-library",
+      "prompt": "Scaffold a shared library common-config that both apps can use for pydantic-settings loading, and move invoice-extraction-service's settings loader onto it.",
+      "expected_output": "libs/common-config created with scaffold.py; the app depends on it as a workspace source; import-boundary and dependency checks pass; tests move with the code.",
+      "files": [],
+      "assertions": [
+        "libs/common-config/pyproject.toml names distribution common-config and package common_config",
+        "The app declares common-config with { workspace = true }",
+        "check_code.py check 2 and 3 pass"
+      ]
+    }
+  ]
+}

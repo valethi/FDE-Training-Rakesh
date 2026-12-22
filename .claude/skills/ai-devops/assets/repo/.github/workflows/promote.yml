@@ -1,0 +1,67 @@
+# Implements: T-046, SC-39
+# Promote an app to the next environment by copying the image tag that passed in the previous one.
+# Opens a PR; CODEOWNERS (release managers for pre-prod and prod) approve it, and Argo CD deploys
+# after merge (prod: a release manager presses Sync).
+name: promote
+
+on:
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App (folder under apps/)
+        required: true
+        type: string
+      to:
+        description: Target environment
+        required: true
+        type: choice
+        options: [test, pre-prod, prod]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: promote-${{ inputs.app }}-${{ inputs.to }}
+  cancel-in-progress: false
+
+jobs:
+  promote:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: bump
+        env:
+          APP: ${{ inputs.app }}
+          TO: ${{ inputs.to }}
+        run: |
+          case "$TO" in test) FROM=dev ;; pre-prod) FROM=test ;; prod) FROM=pre-prod ;; *) exit 1 ;; esac
+          echo "from=$FROM" >> "$GITHUB_OUTPUT"
+          python3 .github/scripts/bump_image_tag.py --app "$APP" --env "$TO" --from-env "$FROM"
+      - id: token
+        if: steps.bump.outputs.changed == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PROMOTION_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PROMOTION_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - if: steps.bump.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          token: ${{ steps.token.outputs.token }}
+          branch: promote/${{ inputs.to }}/${{ inputs.app }}
+          base: main
+          add-paths: deploy/${{ inputs.to }}/apps/${{ inputs.app }}/values.yaml
+          commit-message: "deploy(${{ inputs.to }}): ${{ inputs.app }} ${{ steps.bump.outputs.tag }}"
+          title: "deploy(${{ inputs.to }}): ${{ inputs.app }} ${{ steps.bump.outputs.tag }}"
+          body: |
+            Promotes `${{ inputs.app }}:${{ steps.bump.outputs.tag }}` from **${{ steps.bump.outputs.from }}** to **${{ inputs.to }}**.
+            Requested by @${{ github.actor }} in run ${{ github.run_id }}.
+          labels: promotion, env:${{ inputs.to }}
+      - if: steps.bump.outputs.changed != 'true'
+        env:
+          TO: ${{ inputs.to }}
+        run: echo "Nothing to promote; $TO already runs that tag." >> "$GITHUB_STEP_SUMMARY"

@@ -1,0 +1,12 @@
+[project]
+name = "invoice-extraction-service-nft"
+version = "0.1.0"
+description = "Non-functional tests for invoice-extraction-service: load, latency and availability against BASE_URL"
+requires-python = ">=3.12"
+dependencies = ["common-testkit", "httpx>=0.28", "locust>=2.32", "pypdf>=5.1"]
+
+[tool.uv]
+package = false
+
+[tool.uv.sources]
+common-testkit = { workspace = true }

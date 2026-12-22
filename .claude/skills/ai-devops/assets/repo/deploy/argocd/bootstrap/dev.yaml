@@ -1,0 +1,21 @@
+# Implements: T-056, SC-39
+# Root Application (app-of-apps) for the dev cluster. Applied once by a platform engineer through SSO
+# after installing Argo CD (see deploy/argocd/README.md); from then on Argo CD manages everything,
+# including itself. CI never holds cluster credentials.
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+  finalizers: [resources-finalizer.argocd.argoproj.io]
+spec:
+  project: default
+  source:
+    repoURL: https://github.com/__GITHUB_REPOSITORY__.git
+    targetRevision: main
+    path: deploy/argocd/clusters/dev
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated: {prune: true, selfHeal: true}

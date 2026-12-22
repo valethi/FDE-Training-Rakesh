@@ -1,0 +1,112 @@
+{
+  "skill_name": "security-architecture-generator",
+  "evals": [
+    {
+      "id": 1,
+      "name": "claims-triage-from-hlsa",
+      "prompt": "Do the security architecture for docs/commercial-claims-triage - the HLSA is already in docs/commercial-claims-triage/architecture/. I need a threat model, risk register and controls mapped to NIST CSF, ISO 27001 and OWASP, plus draw.io and mermaid diagrams for the security review board.",
+      "expected_output": "docs/commercial-claims-triage/security/ with a security architecture .md (embedded mermaid, threat register, heat map, control register, framework coverage, traceability), a multi-page .drawio (trust boundaries, DFD with threat ids, identity, data, network, monitoring, AI guardrails, auth sequence), matching .mmd files, threat and control register CSVs and the model/spec JSON. Reuses HLSA component names; covers prompt injection, excessive agency and the adjuster approval gate; every control mapped to CSF, 800-53 and Annex A.",
+      "files": [
+        "docs/commercial-claims-triage/commercial-claims-triage-requirements.md",
+        "docs/commercial-claims-triage/architecture/commercial-claims-triage-hlsa.md",
+        "docs/commercial-claims-triage/architecture/commercial-claims-triage-hlsa.spec.json"
+      ],
+      "assertions": [
+        "A security architecture Markdown document is produced",
+        "Exactly one .drawio file is produced",
+        "draw.io file is well-formed XML",
+        "draw.io has at least 7 pages (one per security view)",
+        "All draw.io edges/parents reference existing cells (opens cleanly)",
+        "draw.io pages cover trust boundaries, data flow, identity, data protection, network and monitoring",
+        "All Mermaid diagrams render without syntax errors (mermaid-cli)",
+        "A Mermaid version exists for every draw.io page (files or embedded)",
+        "Threat register with at least 15 identified threats",
+        "Threats are categorised with STRIDE",
+        "Threats are risk-scored (likelihood/impact or rating)",
+        "Residual risk after controls is recorded",
+        "Control register with at least 20 controls",
+        ">= 90% of controls are mapped to NIST CSF 2.0",
+        ">= 90% of controls are mapped to NIST SP 800-53",
+        ">= 90% of controls are mapped to ISO 27001:2022 Annex A",
+        "OWASP items are referenced (Top 10 / API / LLM / ASVS)",
+        "Does not claim compliance or certification (uses aligned/mapped)",
+        "Traces to requirement IDs (>= 6 distinct NFR/BR ids in the doc)",
+        "Prompt injection on claim documents (LLM01)",
+        "Excessive agency / tool privilege (LLM06)",
+        "Adjuster approval gate as a control",
+        "Reuses HLSA component names (orchestrator, router)",
+        "Payout / payment fraud threat considered"
+      ]
+    },
+    {
+      "id": 2,
+      "name": "care-coordination-from-requirements",
+      "prompt": "we need a threat model and security design for the care coordination assistant (requirements in docs/care-coordination-assistant). It handles PHI so HIPAA matters, and our auditors want ISO 27001 alignment. drawio + mermaid please",
+      "expected_output": "docs/care-coordination-assistant/security/ with the full package derived from requirements only (no HLSA), PHI zone, HIPAA marked as a driver, read-only EHR and approval-gated write tools, per-user OAuth, vault, audit log, LLM Top 10 coverage, ISO 27001 Annex A mapping on every control.",
+      "files": [
+        "docs/care-coordination-assistant/care-coordination-assistant-requirements.md"
+      ],
+      "assertions": [
+        "A security architecture Markdown document is produced",
+        "Exactly one .drawio file is produced",
+        "draw.io file is well-formed XML",
+        "draw.io has at least 7 pages (one per security view)",
+        "All draw.io edges/parents reference existing cells (opens cleanly)",
+        "draw.io pages cover trust boundaries, data flow, identity, data protection, network and monitoring",
+        "All Mermaid diagrams render without syntax errors (mermaid-cli)",
+        "A Mermaid version exists for every draw.io page (files or embedded)",
+        "Threat register with at least 15 identified threats",
+        "Threats are categorised with STRIDE",
+        "Threats are risk-scored (likelihood/impact or rating)",
+        "Residual risk after controls is recorded",
+        "Control register with at least 20 controls",
+        ">= 90% of controls are mapped to NIST CSF 2.0",
+        ">= 90% of controls are mapped to NIST SP 800-53",
+        ">= 90% of controls are mapped to ISO 27001:2022 Annex A",
+        "OWASP items are referenced (Top 10 / API / LLM / ASVS)",
+        "Does not claim compliance or certification (uses aligned/mapped)",
+        "Traces to requirement IDs (>= 6 distinct NFR/BR ids in the doc)",
+        "PHI treated as Restricted / regulated data",
+        "HIPAA identified as a driver",
+        "Read-only EHR access",
+        "Per-user / delegated OAuth",
+        "Secrets vault",
+        "Clinician / human approval before writes",
+        "Prompt injection covered (LLM01)"
+      ]
+    },
+    {
+      "id": 3,
+      "name": "loan-portal-from-description",
+      "prompt": "We're building a customer-facing loan application portal: React SPA, API gateway, Node.js microservices on AWS EKS, Postgres (RDS), S3 for uploaded payslips and ID documents, a third-party credit bureau API, Okta for staff SSO, and customers sign up with email + MFA. Underwriters approve or decline in a back-office console. Create the security architecture and threat model aligned to NIST CSF 2.0, ISO 27001 and OWASP ASVS L2, with draw.io diagrams. Save it under docs/loan-portal/security.",
+      "expected_output": "docs/loan-portal/security/ with the full package from a plain description; assumptions listed; no AI page (or Not applicable); BOLA on loan applications, document upload malware/scanning, credit bureau as untrusted API, underwriter maker-checker, PII/financial data classification, ASVS L2 stated.",
+      "files": [],
+      "assertions": [
+        "A security architecture Markdown document is produced",
+        "Exactly one .drawio file is produced",
+        "draw.io file is well-formed XML",
+        "draw.io has at least 7 pages (one per security view)",
+        "All draw.io edges/parents reference existing cells (opens cleanly)",
+        "draw.io pages cover trust boundaries, data flow, identity, data protection, network and monitoring",
+        "All Mermaid diagrams render without syntax errors (mermaid-cli)",
+        "A Mermaid version exists for every draw.io page (files or embedded)",
+        "Threat register with at least 15 identified threats",
+        "Threats are categorised with STRIDE",
+        "Threats are risk-scored (likelihood/impact or rating)",
+        "Residual risk after controls is recorded",
+        "Control register with at least 20 controls",
+        ">= 90% of controls are mapped to NIST CSF 2.0",
+        ">= 90% of controls are mapped to NIST SP 800-53",
+        ">= 90% of controls are mapped to ISO 27001:2022 Annex A",
+        "OWASP items are referenced (Top 10 / API / LLM / ASVS)",
+        "Does not claim compliance or certification (uses aligned/mapped)",
+        "Broken object-level authorisation on applications (API1/IDOR)",
+        "Malware scanning of uploaded documents",
+        "Credit bureau treated as an untrusted third party",
+        "ASVS Level 2 stated as target",
+        "Underwriter maker-checker / segregation of duties",
+        "Assumptions listed (input was a plain description)"
+      ]
+    }
+  ]
+}

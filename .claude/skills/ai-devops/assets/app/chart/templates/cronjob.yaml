@@ -1,0 +1,43 @@
+{{- if .Values.batch.enabled }}
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: {{ include "svc.name" . }}-batch
+  labels:
+    {{- include "svc.labels" . | nindent 4 }}
+spec:
+  schedule: {{ .Values.batch.schedule | quote }}
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      activeDeadlineSeconds: {{ .Values.batch.activeDeadlineSeconds }}
+      template:
+        metadata:
+          labels:
+            {{- include "svc.selectorLabels" . | nindent 12 }}
+            app.kubernetes.io/component: batch
+        spec:
+          restartPolicy: Never
+          serviceAccountName: {{ .Values.serviceAccount.name }}
+          automountServiceAccountToken: false
+          securityContext:
+            {{- include "svc.podSecurityContext" . | nindent 12 }}
+          containers:
+            - name: batch
+              image: {{ include "svc.image" . }}
+              command: {{ toJson .Values.batch.command }}
+              args: {{ toJson .Values.batch.args }}
+              env:
+                {{- include "svc.env" . | nindent 16 }}
+              securityContext:
+                {{- include "svc.containerSecurityContext" . | nindent 16 }}
+              resources:
+                {{- toYaml .Values.resources | nindent 16 }}
+              volumeMounts:
+                {{- include "svc.volumeMounts" . | nindent 16 }}
+          volumes:
+            {{- include "svc.volumes" . | nindent 12 }}
+{{- end }}

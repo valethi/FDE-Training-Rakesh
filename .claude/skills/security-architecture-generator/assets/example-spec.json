@@ -1,0 +1,80 @@
+{
+  "title": "Expense Assistant – Security Architecture (example)",
+  "pages": [
+    {
+      "id": "sec-context", "name": "1. Security Context & Trust Boundaries", "kind": "graph", "direction": "LR",
+      "description": "Trust zones, actors and what crosses each boundary",
+      "groups": [
+        {"id": "internet", "label": "Internet (untrusted)", "style": "zone"},
+        {"id": "app", "label": "Application zone", "style": "boundary"},
+        {"id": "restricted", "label": "Restricted data zone (bank details)", "style": "zone", "parent": "app"},
+        {"id": "provider", "label": "LLM provider (third party)", "style": "zone"}
+      ],
+      "nodes": [
+        {"id": "employee", "label": "Employee", "type": "person", "row": 0, "col": 0, "group": "internet"},
+        {"id": "manager", "label": "Manager", "type": "person", "row": 2, "col": 0, "group": "internet"},
+        {"id": "idp", "label": "Workforce IdP + MFA", "type": "security", "tech": "OIDC", "row": 1, "col": 1},
+        {"id": "web_app", "label": "Expense web app", "type": "ui", "row": 0, "col": 2, "group": "app"},
+        {"id": "expense_api", "label": "Expense API", "type": "service", "row": 1, "col": 2, "group": "app"},
+        {"id": "extractor", "label": "Receipt extractor", "type": "ai", "row": 0, "col": 3, "group": "app"},
+        {"id": "approval_gate", "label": "Approval gate", "type": "security", "row": 2, "col": 2, "group": "app"},
+        {"id": "payout_service", "label": "Payout service", "type": "service", "row": 2, "col": 3, "group": "restricted"},
+        {"id": "expense_db", "label": "Expense DB", "type": "datastore", "tech": "encrypted, CMK (proposed)", "row": 1, "col": 3, "group": "restricted"},
+        {"id": "audit_log", "label": "Audit log", "type": "datastore", "tech": "append-only", "row": 2, "col": 4, "group": "app"},
+        {"id": "llm_provider", "label": "LLM endpoint", "type": "external_system", "row": 0, "col": 5, "group": "provider"}
+      ],
+      "edges": [
+        {"from": "employee", "to": "web_app", "label": "submit claim", "kind": "sync", "tech": "HTTPS"},
+        {"from": "employee", "to": "idp", "label": "sign in", "kind": "sync", "tech": "OIDC + MFA"},
+        {"from": "web_app", "to": "expense_api", "label": "claim API", "kind": "sync", "tech": "JWT"},
+        {"from": "expense_api", "to": "extractor", "label": "receipt image", "kind": "async"},
+        {"from": "extractor", "to": "llm_provider", "label": "redacted prompt", "kind": "sync", "tech": "TLS 1.3, private link"},
+        {"from": "expense_api", "to": "expense_db", "label": "claims", "kind": "data"},
+        {"from": "manager", "to": "approval_gate", "label": "approve / reject", "kind": "sync", "tech": "OIDC + MFA"},
+        {"from": "approval_gate", "to": "payout_service", "label": "approved payout", "kind": "sync", "tech": "mTLS"},
+        {"from": "approval_gate", "to": "audit_log", "label": "approval record", "kind": "async"}
+      ]
+    },
+    {
+      "id": "seq-authz", "name": "2. Sequence – Authentication & authorisation", "kind": "sequence",
+      "participants": [
+        {"id": "Emp", "label": "Employee", "type": "person"},
+        {"id": "Web", "label": "Expense web app", "type": "ui"},
+        {"id": "IdP", "label": "Workforce IdP", "type": "security"},
+        {"id": "Api", "label": "Expense API", "type": "service"},
+        {"id": "Db", "label": "Expense DB", "type": "datastore"}
+      ],
+      "messages": [
+        {"from": "Emp", "to": "Web", "label": "Open claim 123"},
+        {"from": "Web", "to": "IdP", "label": "OIDC auth + MFA"},
+        {"from": "IdP", "to": "Web", "label": "ID and access token", "kind": "return"},
+        {"from": "Web", "to": "Api", "label": "GET claim 123 with token"},
+        {"from": "Api", "to": "Api", "label": "Validate token and check claim owner"},
+        {"from": "Api", "to": "Db", "label": "Read claim"},
+        {"from": "Api", "to": "Web", "label": "Claim", "kind": "return"},
+        {"from": "Api", "to": "Web", "label": "403 and audit event", "kind": "return"}
+      ],
+      "fragments": [{"kind": "alt", "label": "owner or assigned manager", "start": 5, "end": 7, "else": [{"at": 7, "label": "not authorised"}]}],
+      "autonumber": true
+    },
+    {
+      "id": "sec-ai", "name": "3. AI / LLM Guardrails", "kind": "graph", "direction": "LR",
+      "groups": [{"id": "app", "label": "Application zone", "style": "boundary"}],
+      "nodes": [
+        {"id": "receipt", "label": "Receipt (untrusted)", "type": "note", "row": 0, "col": 0},
+        {"id": "redactor", "label": "PII redaction", "type": "security", "row": 0, "col": 1, "group": "app"},
+        {"id": "extractor", "label": "Receipt extractor", "type": "ai", "row": 0, "col": 2, "group": "app"},
+        {"id": "validator", "label": "Schema + totals check", "type": "security", "row": 0, "col": 3, "group": "app"},
+        {"id": "approval_gate", "label": "Approval gate", "type": "security", "row": 1, "col": 3, "group": "app"},
+        {"id": "payout_service", "label": "Payout service", "type": "service", "row": 1, "col": 4, "group": "app"}
+      ],
+      "edges": [
+        {"from": "receipt", "to": "redactor", "label": "image + OCR text", "kind": "sync"},
+        {"from": "redactor", "to": "extractor", "label": "redacted text", "kind": "sync"},
+        {"from": "extractor", "to": "validator", "label": "structured fields", "kind": "sync"},
+        {"from": "validator", "to": "approval_gate", "label": "draft claim", "kind": "sync"},
+        {"from": "approval_gate", "to": "payout_service", "label": "only if approved", "kind": "sync"}
+      ]
+    }
+  ]
+}

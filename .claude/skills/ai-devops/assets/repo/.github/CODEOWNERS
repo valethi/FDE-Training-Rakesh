@@ -1,0 +1,11 @@
+# Implements: SC-39
+# Review routing. Enable "require review from code owners" on main so these paths cannot change
+# (and therefore cannot deploy) without the named team. Create the teams first.
+*                       @__GITHUB_ORG__/developers
+
+/.github/               @__GITHUB_ORG__/platform
+/deploy/                @__GITHUB_ORG__/platform
+/deploy/argocd/         @__GITHUB_ORG__/platform-admins
+/deploy/pre-prod/       @__GITHUB_ORG__/release-managers @__GITHUB_ORG__/platform
+/deploy/prod/           @__GITHUB_ORG__/release-managers @__GITHUB_ORG__/platform
+/build-logic/           @__GITHUB_ORG__/platform

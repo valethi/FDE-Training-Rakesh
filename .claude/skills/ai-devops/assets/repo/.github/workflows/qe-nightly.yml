@@ -1,0 +1,92 @@
+# Implements: T-038, T-053, NFR-03, NFR-12
+# Nightly: every integration suite on a hosted runner (Docker available), then e2e and nft against
+# the test environment from its VPC runner, so drift and flaky dependencies show up before a release.
+name: qe-nightly
+
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: qe-nightly
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  suites:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      itest: ${{ steps.a.outputs.itest }}
+      apps: ${{ steps.list.outputs.apps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: a
+        run: python3 .github/scripts/affected_projects.py --all
+      - id: list
+        run: |
+          apps=$(find qe/e2e qe/nft -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null | sort -u | python3 -c 'import json,sys; print(json.dumps([l.strip() for l in sys.stdin if l.strip()]))')
+          echo "apps=$apps" >> "$GITHUB_OUTPUT"
+
+  itest:
+    needs: suites
+    if: needs.suites.outputs.itest != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.suites.outputs.itest) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toolchain
+      - env:
+          QE_REQUIRE_DOCKER: "1"
+          APP: ${{ matrix.app }}
+        run: ./gradlew uvSync ":qe:itest:${APP}:itest"
+
+  test-env:
+    needs: suites
+    if: needs.suites.outputs.apps != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.suites.outputs.apps) }}
+    runs-on: [self-hosted, linux, vpc-test]
+    environment: test-qe
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/setup-toolchain
+      - env:
+          APP: ${{ matrix.app }}
+          BASE_URL: ${{ vars.BASE_URL }}
+          QE_API_KEY: ${{ secrets.QE_API_KEY }}
+          ENVIRONMENT: test
+          QE_REQUIRE_TARGET: "1"
+        run: |
+          tasks=()
+          [ -d "qe/e2e/$APP" ] && tasks+=(":qe:e2e:$APP:e2eTest")
+          [ -d "qe/nft/$APP" ] && tasks+=(":qe:nft:$APP:nftTest")
+          ./gradlew uvSync "${tasks[@]}" --continue
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: nightly-${{ matrix.app }}
+          path: |
+            qe/e2e/${{ matrix.app }}/build/
+            qe/nft/${{ matrix.app }}/build/
+          if-no-files-found: ignore

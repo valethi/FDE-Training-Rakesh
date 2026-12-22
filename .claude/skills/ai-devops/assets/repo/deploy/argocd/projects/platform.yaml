@@ -1,0 +1,21 @@
+# Implements: T-055, T-056, SC-39
+# Cluster add-ons from pinned upstream Helm charts. Only platform admins sync this project.
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+spec:
+  description: Cluster add-ons (load balancer controller, CSI secrets, metrics, autoscaler, Argo CD itself)
+  sourceRepos:
+    - https://github.com/__GITHUB_REPOSITORY__.git   # install values for Argo CD itself
+    - https://argoproj.github.io/argo-helm
+    - https://aws.github.io/eks-charts
+    - https://aws.github.io/secrets-store-csi-driver-provider-aws
+    - https://kubernetes-sigs.github.io/metrics-server/
+    - https://kubernetes.github.io/autoscaler
+  destinations:
+    - {server: https://kubernetes.default.svc, namespace: kube-system}
+    - {server: https://kubernetes.default.svc, namespace: argocd}
+  clusterResourceWhitelist:
+    - {group: "*", kind: "*"}

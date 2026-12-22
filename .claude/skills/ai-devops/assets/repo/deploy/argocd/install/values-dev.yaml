@@ -1,0 +1,11 @@
+# dev overrides for the Argo CD chart.
+global:
+  domain: argocd.dev.internal.example.com      # TODO(platform): internal DNS name
+configs:
+  rbac:
+    # SSO groups (GitHub org teams through the OIDC provider). Everyone else is read-only.
+    policy.csv: |
+      p, role:deployer, applications, get, workloads/*, allow
+      p, role:deployer, applications, sync, workloads/*, allow
+      g, __GITHUB_ORG__:platform-admins, role:admin
+      g, __GITHUB_ORG__:developers, role:deployer

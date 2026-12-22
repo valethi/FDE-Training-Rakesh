@@ -1,0 +1,161 @@
+# Implements: T-046, SC-29, SC-39
+# Build once, deploy everywhere: on main, build each affected app's image, scan it, attach SBOM and
+# provenance, sign it by digest, push it to ECR with the commit SHA as an immutable tag, then open a
+# PR that points dev at the new tag. Argo CD deploys after that PR merges; CI never touches a cluster.
+name: image
+
+on:
+  push:
+    branches: [main]
+    paths: ["apps/**", "libs/**", "pyproject.toml", "uv.lock"]
+  workflow_dispatch:
+    inputs:
+      app:
+        description: App to rebuild (folder under apps/)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: image-${{ github.ref }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      apps: ${{ steps.pick.outputs.apps }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: affected
+        if: github.event_name == 'push'
+        env:
+          BASE: ${{ github.event.before }}
+        run: python3 .github/scripts/affected_projects.py --base "$BASE"
+      - id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+          INPUT_APP: ${{ inputs.app }}
+          AFFECTED: ${{ steps.affected.outputs.apps }}
+        run: |
+          if [ "$EVENT" = workflow_dispatch ]; then
+            [[ "$INPUT_APP" =~ ^[a-z0-9][a-z0-9-]*$ && -f "apps/$INPUT_APP/Dockerfile" ]] || { echo "::error::unknown app"; exit 1; }
+            echo "apps=[\"$INPUT_APP\"]" >> "$GITHUB_OUTPUT"
+          else
+            echo "apps=${AFFECTED:-[]}" >> "$GITHUB_OUTPUT"
+          fi
+
+  build:
+    needs: changes
+    if: needs.changes.outputs.apps != '[]'
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    environment: build # holds vars.AWS_ROLE_ECR_PUSH and vars.AWS_REGION; restricted to main
+    permissions:
+      contents: read
+      id-token: write # OIDC to AWS and keyless cosign signing
+    outputs:
+      digest: ${{ steps.push.outputs.digest }}
+    env:
+      APP: ${{ matrix.app }}
+      TAG: ${{ github.sha }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ECR_PUSH }}
+          role-session-name: gha-image-${{ github.run_id }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - id: ecr
+        uses: aws-actions/amazon-ecr-login@4e2d8e39d7a39068ab482ed3757ebcfbe06f5e47 # v2.2.1
+      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      - id: push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: apps/${{ matrix.app }}/Dockerfile
+          push: true
+          tags: ${{ steps.ecr.outputs.registry }}/${{ matrix.app }}:${{ github.sha }}
+          provenance: mode=max
+          sbom: true
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,mode=max,scope=${{ matrix.app }}
+      - name: Scan the pushed image (fail on fixable critical/high)
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: image
+          image-ref: ${{ steps.ecr.outputs.registry }}/${{ matrix.app }}@${{ steps.push.outputs.digest }}
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+      - uses: anchore/sbom-action@dfcb83b97731532d72be422cbc51ee64adb6fd56 # v0.24.4
+        with:
+          image: ${{ steps.ecr.outputs.registry }}/${{ matrix.app }}@${{ steps.push.outputs.digest }}
+          format: spdx-json
+          artifact-name: sbom-${{ matrix.app }}.spdx.json
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+      - name: Sign the image by digest (keyless, GitHub OIDC identity)
+        env:
+          IMAGE: ${{ steps.ecr.outputs.registry }}/${{ matrix.app }}@${{ steps.push.outputs.digest }}
+        run: cosign sign --yes "$IMAGE"
+      - name: Summary
+        env:
+          DIGEST: ${{ steps.push.outputs.digest }}
+        run: echo "Pushed \`$APP:$TAG\` ($DIGEST), scanned, SBOM attached, signed." >> "$GITHUB_STEP_SUMMARY"
+
+  promote-dev:
+    needs: [changes, build]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    strategy:
+      matrix:
+        app: ${{ fromJSON(needs.changes.outputs.apps) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: bump
+        env:
+          APP: ${{ matrix.app }}
+          TAG: ${{ github.sha }}
+        run: python3 .github/scripts/bump_image_tag.py --app "$APP" --env dev --tag "$TAG"
+      # A GitHub App token (not GITHUB_TOKEN) so the PR's own CI runs and branch protection applies.
+      - id: token
+        if: steps.bump.outputs.changed == 'true'
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.PROMOTION_APP_CLIENT_ID }}
+          private-key: ${{ secrets.PROMOTION_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
+      - if: steps.bump.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
+        with:
+          token: ${{ steps.token.outputs.token }}
+          branch: promote/dev/${{ matrix.app }}
+          base: main
+          add-paths: deploy/dev/apps/${{ matrix.app }}/values.yaml
+          commit-message: "deploy(dev): ${{ matrix.app }} ${{ github.sha }}"
+          title: "deploy(dev): ${{ matrix.app }} ${{ github.sha }}"
+          body: |
+            Points **dev** at image `${{ matrix.app }}:${{ github.sha }}` (built, scanned, signed by run ${{ github.run_id }}).
+            Argo CD syncs dev automatically after merge; post-deployment tests run from the `deployed` workflow.
+          labels: promotion, env:dev

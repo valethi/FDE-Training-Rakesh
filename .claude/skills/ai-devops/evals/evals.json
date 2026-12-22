@@ -1,0 +1,46 @@
+{
+  "skill_name": "ai-devops",
+  "evals": [
+    {
+      "id": 1,
+      "prompt": "Set up the CI/CD pipelines and infrastructure for invoice-extraction-service from its implementation plan in docs/use-cases/invoice-extraction-service. We deploy with GitHub Actions and Argo CD to EKS, using Terraform and Helm.",
+      "expected_output": "Workflows under .github (ci with affected projects, OS matrix, offline unit tests, gitleaks, pip-audit, OpenAPI validation, itest, devops lint and a ci-ok gate; image build with SBOM, provenance, Trivy, cosign and a dev promotion PR; promote; deployed; terraform plan/apply), a hardened Helm chart, values for dev/test/pre-prod/prod, Argo CD app-of-apps with an ApplicationSet per environment and manual prod sync, Terraform modules and four environment roots, a local compose stack, and check_devops.py passing with every infra/ci task traced.",
+      "files": [],
+      "assertions": [
+        "check_devops.py --use-case invoice-extraction-service reports every check passing",
+        "Every `uses:` in .github is pinned to a 40-character commit SHA",
+        "The prod ApplicationSet has no syncPolicy.automated block; dev, test and pre-prod have prune and selfHeal",
+        "helm template renders the chart with each environment's values file",
+        "terraform validate passes for each deploy/<env>/terraform root and each root has an S3 backend with use_lockfile = true",
+        "No workflow passes cluster credentials or runs kubectl or helm upgrade against a cluster",
+        "The reply lists the placeholders and the GitHub secrets, variables and environments to create"
+      ]
+    },
+    {
+      "id": 2,
+      "prompt": "We just added a second service, apps/orders-api (FastAPI, port 8000, reads an ORDERS_DB_URL secret and calls no external APIs). Wire it into our existing GitHub Actions / Argo CD / Terraform setup so it deploys to all four environments like invoice-extraction-service.",
+      "expected_output": "Uses scaffold_delivery.py app to add deploy/charts/orders-api, deploy/<env>/apps/orders-api/values.yaml for four environments, the orders-api entry in each terraform.tfvars apps map (with its secret and a database, no llm_alarms), the namespace in the Argo CD workloads project and a compose service; no workflow changes are needed because CI detects apps; the secret comes through the CSI driver; validations run.",
+      "files": [],
+      "assertions": [
+        "deploy/charts/orders-api exists and renders for all four environments",
+        "Each deploy/<env>/terraform/terraform.tfvars contains an orders-api entry in apps",
+        "deploy/argocd/projects/workloads.yaml allows the orders-api namespace",
+        "No new workflow file is created only for orders-api",
+        "ORDERS_DB_URL is delivered from Secrets Manager (secrets.objects), not written in a values file"
+      ]
+    },
+    {
+      "id": 3,
+      "prompt": "Our security review flagged our GitHub workflows. Can you audit .github/workflows for supply-chain and injection problems and fix them? Things like unpinned actions, overly broad tokens, and anything that runs untrusted input.",
+      "expected_output": "Runs check_devops.py check 2 and pin_actions.py --check, fixes findings (pins actions with pin_actions.py, moves write permissions to jobs, adds timeouts and concurrency, sets persist-credentials: false, moves untrusted expressions into env and validates them, removes pull_request_target), reruns actionlint and the checker, and reports what changed and why.",
+      "files": [],
+      "assertions": [
+        "pin_actions.py --check exits 0 after the fix",
+        "No workflow has write permissions at the top level",
+        "No run: script contains ${{ github.event.* }}, ${{ inputs.* }} or client_payload expressions",
+        "actionlint reports no errors",
+        "The reply explains each class of fix with its reason"
+      ]
+    }
+  ]
+}
